@@ -6,6 +6,7 @@ type ValidSignedIntegerBits = TypeHelper.ValidSignedIntegerBits
 type ValidUnsignedIntegerBits = TypeHelper.ValidUnsignedIntegerBits
 type ValidFloatBits = TypeHelper.ValidFloatBits
 type BitstreamTypeNames = TypeHelper.BitstreamTypeNames
+type IndexType = TypeHelper.IndexType
 
 -- Objects Types --
 type Int<T> = TypeHelper.Int<T>
@@ -18,7 +19,8 @@ type ColorSequence<T> = TypeHelper.ColorSequence<T>
 type NumberSequence<T> = TypeHelper.NumberSequence<T>
 
 -- Custom Objects Types --
-type ArrayDescriptor = TypeHelper.ArrayDescriptor
+type UncompiledArray = TypeHelper.UncompiledArray
+type Array = TypeHelper.Array
 type RbxDesc<T> = TypeHelper.RbxDesc<T>
 
 -- Objects Options -- 
@@ -53,8 +55,8 @@ Enumeration.SchemaBuilder.Configuration = {
 	-- Enables runtime type verification (default: `true`).
 	-- Disable this if your input data is strictly guaranteed and predictable to eliminate overhead and maximize performance.
 	EnableTypeVerification = true,
-}	
-	
+}
+
 -- Registry of supported primitive and complex data type tags.
 Enumeration.BitstreamEnumeration = {
 	I8 = 0x00,
@@ -166,8 +168,8 @@ Enumeration.BitstreamEnumeration = {
     
     Fast-path: Directly returns concatenated type specifier if verification is disabled.
 ]]
-const function makeNumeric<T>(prefix: string, valid: { [string]: boolean }, spec: string): T
-	if(not Enumeration.SchemaBuilder.Configuration.EnableTypeVerification) then return (prefix .. spec) :: any end
+@native const function makeNumeric<T>(prefix: string, valid: { [string]: boolean }, spec: string): T
+	if(not Enumeration.SchemaBuilder.Configuration.EnableTypeVerification) then return (prefix .. spec) :: T end
 	local bits, count = string.match(spec, "^(%d+):(%d+)$")
 	if(bits == nil) then
 		bits = string.match(spec, "^(%d+)$")
@@ -181,7 +183,7 @@ const function makeNumeric<T>(prefix: string, valid: { [string]: boolean }, spec
 			error(`Invalid count in "{spec}"`)
 		end
 	end
-	return (prefix .. spec) :: any
+	return (prefix .. spec) :: T
 end
 
 --[[
@@ -190,8 +192,8 @@ end
 
     Fast-path: Directly returns the specification string if verification is disabled.
 ]]
-const function makeRbx<T>(spec: string): T
-	if(not Enumeration.SchemaBuilder.Configuration.EnableTypeVerification) then return spec :: any end
+@native const function makeRbx<T>(spec: string): T
+	if(not Enumeration.SchemaBuilder.Configuration.EnableTypeVerification) then return spec :: T end
 	local name = spec
 	local count = ""
 	const colon = string.find(spec, ":", 1, true)
@@ -199,7 +201,7 @@ const function makeRbx<T>(spec: string): T
 		name = string.sub(spec, 1, colon - 1)
 		count = string.sub(spec, colon)
 	end
-	if(not Enumeration.BitstreamEnumeration[name :: any]) then
+	if(not Enumeration.BitstreamEnumeration[name :: BitstreamTypeNames]) then
 		error(`Unknown type name "{name}" in "{spec}"`)
 	end
 	if(count ~= "") then
@@ -212,7 +214,15 @@ const function makeRbx<T>(spec: string): T
 			error(`Invalid count in "{spec}" (N > 1, no leading zero)`)
 		end
 	end
-	return spec :: any
+	return spec :: T
+end
+
+@native const function compileBrutTableArray(array : {IndexType | Array})
+	const subTable = table.create(#array)
+	for j = 1,#array do
+		subTable[j] = array[j]
+	end
+	return subTable
 end
 
 function Enumeration.SchemaBuilder.Int<T>(spec : T | ValidSignedIntegerBits) : Int<T> return makeNumeric<<Int<T>>>("I", VALID_INT, spec) end;
@@ -221,37 +231,61 @@ function Enumeration.SchemaBuilder.Float<T>(spec : T | ValidFloatBits) : Float<T
 function Enumeration.SchemaBuilder.RbxType<S>(spec: S | BitstreamTypeNames): RbxDesc<S> return makeRbx<<RbxDesc<S>>>((spec)) end;
 
 function Enumeration.SchemaBuilder.String<T>(spec : T | "", len : number) : String<T>
-return { Type = makeRbx<<T>>(`String:{spec}`), Length = len }
+	return { Type = makeRbx<<T>>(`String{spec}`), Length = len }
 end
 
 function Enumeration.SchemaBuilder.RotationCurveKey<T>(spec : T | "",option : RotationCurveKeyOption?) : RotationCurveKey<T>
-	return { Type = makeRbx<<T>>(`RotationCurveKey:{spec}`), Option = option or "Normal"}
+	return { Type = makeRbx<<T>>(`RotationCurveKey{spec}`), Option = option or "Normal"}
 end
 
 function Enumeration.SchemaBuilder.FloatCurveKey<T>(spec : T | "",option : FloatCurveKeyOption?) : FloatCurveKey<T>
-	return { Type = makeRbx<<T>>(`FloatCurveKey:{spec}`), Option = option or "Normal"}
+	return { Type = makeRbx<<T>>(`FloatCurveKey{spec}`), Option = option or "Normal"}
 end
 
 function Enumeration.SchemaBuilder.ColorSequence<T>(spec : T | "",option : ColorSequenceOption?) : ColorSequence<T>
-	return { Type = makeRbx<<T>>(`ColorSequence:{spec}`), Option = option or "Normal"}
+	return { Type = makeRbx<<T>>(`ColorSequence{spec}`), Option = option or "Normal"}
 end
 
 function Enumeration.SchemaBuilder.NumberSequence<T>(spec : T | "",option : NumberSequenceOption?) : NumberSequence<T>
-	return { Type = makeRbx<<T>>(`NumberSequence:{spec}`), Option = option or "Normal"}
+	return { Type = makeRbx<<T>>(`NumberSequence{spec}`), Option = option or "Normal"}
 end
 
-function Enumeration.SchemaBuilder.Array(types : {string | ArrayDescriptor}) : ArrayDescriptor
-	return { Type = "Array", Types = types }
+@native function Enumeration.SchemaBuilder.Array<T>(array : UncompiledArray) : Array
+	const compiledArray = {
+		Type = "Array",
+		Types = table.create(#array)
+	}
+	for i = 1,#array do
+		const typeName = array[i]
+		const valueType = type(typeName)
+		if(valueType == "string") then
+			compiledArray.Types[i] = typeName
+		elseif(valueType == "function") then
+			compiledArray.Types[i] = ((typeName :: unknown) :: () -> string)()
+		elseif(valueType == "table") then
+			const desc = typeName :: UncompiledArray
+			if((desc :: any).Type) then
+				compiledArray.Types[i] = desc
+			else
+			compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
+			end
+		end
+	end
+	return compiledArray :: T
 end
 
 -- Given the specified number n, searches the list for the exact corresponding type (e.g., 0 → I8).
 function Enumeration.fromValue(n : number) : keyof<typeof(Enumeration.BitstreamEnumeration)>
 	for k,v in pairs(Enumeration.BitstreamEnumeration) do
-		if(v == n) then 
+		if(v == n) then
 			return k :: keyof<typeof(Enumeration.BitstreamEnumeration)>
 		end
 	end
 	error("Could not find a valid Bitstream type.")
+end
+
+function Enumeration.ChangeRuntimeVerificationState(newState : boolean)
+	Enumeration.SchemaBuilder.Configuration.EnableTypeVerification = newState
 end
 
 return table.freeze(Enumeration)

@@ -99,12 +99,12 @@ export type NumberSequenceOption = "Normal" | "F16" | "F64" | "F24"
     type Invalid = ValidateUnion<"I4", BitstreamTypeNames> -- Resolves to: false ("I4" is not a member of BitstreamTypeNames)
 ]]
 export type function ValidateUnion(target : string,validsTargets : type) : boolean
-	if(not (typeof(target) == "string")) then return false end;
+	if(not (type(target) == "string")) then return false end;
 	if(not validsTargets:is("union")) then return false end;
 	for _,v in validsTargets:components() :: {type} do
 		if(type(v:value()) == "string" and v:value() == target) then
 			return true
-		end	
+		end
 	end
 	return false
 end
@@ -324,16 +324,14 @@ export type BitstreamTypeNames =
 	| "Array"
 	| "Struct"
 
--- Array Descriptor --
-export type ArrayDescriptor = {
-	Type: "Array",
-	Types: { string | ArrayDescriptor },
+
+export type IndexType = <A>(spec : A | "") -> A
+
+export type Array = {
+	read Type : "Array",
+	read Types : {read IndexType | Array }
 }
 
--- Struct Descriptor --
-export type StructDescriptor = {
-	Type: "Struct",
-	Fields : { [string] : string | ArrayDescriptor }
-}
+export type UncompiledArray = {read string | UncompiledArray | unknown }
 
 return nil
