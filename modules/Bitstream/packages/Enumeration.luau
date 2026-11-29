@@ -217,14 +217,6 @@ end
 	return spec :: T
 end
 
-@native const function compileBrutTableArray(array : {IndexType | Array})
-	const subTable = table.create(#array)
-	for j = 1,#array do
-		subTable[j] = array[j]
-	end
-	return subTable
-end
-
 function Enumeration.SchemaBuilder.Int<T>(spec : T | ValidSignedIntegerBits) : Int<T> return makeNumeric<<Int<T>>>("I", VALID_INT, spec) end;
 function Enumeration.SchemaBuilder.Uint<T>(spec : T | ValidUnsignedIntegerBits) : Uint<T> return makeNumeric<<Uint<T>>>("U", VALID_UINT, spec) end;
 function Enumeration.SchemaBuilder.Float<T>(spec : T | ValidFloatBits) : Float<T> return makeNumeric<<Float<T>>>("F", VALID_FLOAT, spec) end;
@@ -267,7 +259,7 @@ end
 			if((desc :: any).Type) then
 				compiledArray.Types[i] = desc
 			else
-			compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
+				compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
 			end
 		end
 	end

@@ -86,7 +86,7 @@ const function catchElement(
 ) : ()
 	const typeOfElement = type(element)
 	if(typeOfElement == "table") then
-		--TODO: impliment BitstreamTableType from resolver.ts
+		--TODO: implement BitstreamTableType from resolver.ts
 		const elementTypeIs = elementType :: any
 		if(elementTypeIs.Type == "Array") then
 			if(containNestedArray(elementTypeIs.Types)) then error(ERROR_LIST.DEEPLY_NESTED_ARRAY) end;
@@ -140,7 +140,7 @@ function Resolver.iterateArray(
 				array_value_index += 1;
 			end
 		else
-			--TODO: impliment nested array control
+			--TODO: implement nested array control
 		end
 	end
 end
