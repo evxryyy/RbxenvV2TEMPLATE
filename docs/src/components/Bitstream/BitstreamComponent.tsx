@@ -1,4 +1,9 @@
-﻿import { ArrowDown, Binary, FlaskConical } from "lucide-react";
+﻿import {
+    ArrowDown,
+    Binary, 
+    FlaskConical,
+    Info,
+} from "lucide-react";
 import styles from "./BitstreamComponent.module.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -20,7 +25,8 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
             subMenu: true,
             itemCollasped: useState<boolean>(true),
             subMenuItems: [
-                { title: "Benchmark", clickEvent: () => navigate("/"), icon: <FlaskConical /> }
+                { title: "Overview", clickEvent: () => navigate("/bitstream/overview"), icon: <Info /> },
+                { title: "Benchmark", clickEvent: () => navigate("/bitstream/benchmark"), icon: <FlaskConical /> }
             ]
         },
     ];

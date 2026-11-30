@@ -1,0 +1,26 @@
+@reference "../../App.css";
+    
+.header {
+    @apply w-full p-4 flex flex-col items-start text-left;
+
+    @media (min-width: 768px) {
+        @apply p-7;
+        zoom: 1.25;
+    }
+    
+    .title {
+        animation: var(--animate-text-scroll);
+        background-size: 200% auto;
+
+        @apply text-3xl md:text-4xl font-bold font-sans
+        bg-linear-to-r from-[#F8FAFC] via-[#b3655d] to-[#f04d3c]
+        bg-clip-text text-transparent text-left
+        leading-normal mb-1;
+    }
+
+    .overviewLabel {
+        @apply font-sans text-left text-base
+        leading-relaxed text-slate-400 flex flex-col gap-2.5 w-full;
+    }
+    
+}

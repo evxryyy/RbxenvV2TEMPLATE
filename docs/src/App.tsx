@@ -1,8 +1,12 @@
 import "./App.css";
 
-// Pages //
+// Main Pages //
 import HomePage from "./pages/Home.tsx";
 import DocumentationPage from "./pages/Docs.tsx";
+
+// Pages for Bitstream //
+import BitstreamPage from "./pages/Bitstream/BitstreamPage.tsx";
+import BenchmarkPage from "./pages/Bitstream/BenchmarkPage.tsx";
 
 // Components //
 import { NavBar } from "./components/NavBar.tsx";
@@ -21,6 +25,8 @@ export default function App() {
                         <Routes>
                             <Route path="/" element={<HomePage />} />
                             <Route path="/docs" element={<DocumentationPage />} />
+                            <Route path="/bitstream/overview" element={<BitstreamPage />} />
+                            <Route path="/bitstream/benchmark" element={<BenchmarkPage />} />
                         </Routes>
                     </main>
                 </div>
