@@ -1,4 +1,4 @@
-﻿import {RbxtsCodeElement, LuauCodeElement} from "./CodeBlock.tsx"
+﻿import {RbxtsCodeElement, LuauCodeElement} from "../CodeBlock/CodeBlock.tsx"
 
 export function CodeSection() {
     return (

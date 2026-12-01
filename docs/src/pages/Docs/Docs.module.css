@@ -1,4 +1,4 @@
-﻿@reference "../App.css";
+﻿@reference "../../App.css";
 
 .docHeader {
     @apply w-full p-4 flex flex-col items-start text-left;

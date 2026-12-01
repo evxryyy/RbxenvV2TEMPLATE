@@ -1,4 +1,4 @@
-﻿import { CodeSection } from "../components/CodeSection.tsx";
+﻿import { CodeSection } from "../../components/CodeSection/CodeSection.tsx";
 import styles from "./Home.module.css";
 import { useNavigate } from "react-router-dom";
 

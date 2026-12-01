@@ -7,7 +7,7 @@
     BookOpenCheck,
 } from "lucide-react";
 import styles from "./SideBar.module.css";
-import BitstreamComponent from "./Bitstream/BitstreamComponent.tsx";
+import BitstreamComponent from "../Bitstream/BitstreamComponent.tsx";
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";

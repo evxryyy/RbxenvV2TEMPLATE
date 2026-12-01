@@ -1,16 +1,16 @@
 import "./App.css";
 
 // Main Pages //
-import HomePage from "./pages/Home.tsx";
-import DocumentationPage from "./pages/Docs.tsx";
+import HomePage from "./pages/Home/Home.tsx";
+import DocumentationPage from "./pages/Docs/Docs.tsx";
 
 // Pages for Bitstream //
 import BitstreamPage from "./pages/Bitstream/BitstreamPage.tsx";
-import BenchmarkPage from "./pages/Bitstream/BenchmarkPage.tsx";
+import BenchmarkPage from "./pages/Bitstream/Benchmark/BenchmarkPage.tsx";
 
 // Components //
-import { NavBar } from "./components/NavBar.tsx";
-import SideBar from "./components/SideBar.tsx";
+import { NavBar } from "./components/NavBar/NavBar.tsx";
+import SideBar from "./components/SideBar/SideBar.tsx";
 
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
