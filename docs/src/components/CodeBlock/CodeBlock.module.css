@@ -9,7 +9,7 @@
     }
     
     code {
-        @apply font-mono text-sm leading-relaxed text-zinc-300;
+        @apply font-mono text-sm  leading-relaxed text-zinc-300;
     }
     
 }

@@ -1,9 +1,15 @@
 ﻿import styles from "./CodeBlock.module.css"
 
+interface ElementProps<T> {
+    value: T,
+    style?: string,
+    useBrackets?: boolean,
+    disableComma?: boolean
+}
+
 export function RbxtsCodeElement() {
     return (
-        <div
-            className={styles.root}>
+        <div className={styles.root}>
             <pre>
                 <code>
                     <span className="text-zinc-500">// Rbxts </span>
@@ -20,8 +26,7 @@ export function RbxtsCodeElement() {
 
 export function LuauCodeElement() {
     return (
-        <div
-            className={styles.root}>
+        <div className={styles.root}>
             <pre>
                 <code>
                     <span className="text-zinc-500">-- Luau </span>
@@ -31,6 +36,172 @@ export function LuauCodeElement() {
                     <span className="text-blue-400"> require<span className="text-zinc-100">(</span>
                         <span className="text-emerald-400">"RE/Packages/Bitstream"</span>
                         <span className="text-zinc-100">)</span>
+                    </span>
+                    <br/>
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function NumbersElement<T extends string>(
+    { value,style } : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className="text-orange-500">{value ?? NaN}</span>
+                    <br/>
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function StringsElement<T extends string>(
+    { value,style } : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className="text-emerald-400">{value ?? NaN}</span>
+                    <br/>
+                </code>
+            </pre>
+        </div>  
+    )
+}
+
+export function BooleansElement<T extends string>(
+    {value,style} : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className="text-sky-800">{value ?? NaN}</span>
+                    <br/>
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function ClassElements<T extends [string,string[]]>(
+    {value,style} : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className={"text-rose-400"}>new</span>{" "}
+                    <span className={"text-yellow-500"}>{value[0] ?? "Unknown"}</span>
+                    (
+                    {value[1].map((v,i) => (
+                        <div className={"inline-flex overflow-x-auto"}>
+                            <span className="text-orange-500">{v ?? NaN}</span>
+                            {(i == value[1].length - 1 ? "" : ",")}
+                        </div>
+                    ))}
+                    )
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function FromClassElements<T extends [string,string,string[]]>(
+    {value,style} : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className={"text-yellow-500"}>{value[0] ?? "_"}</span>.
+                    <span className={"text-pink-300"}>{value[1] ?? "NAME"}</span>
+                    (
+                    {value[2].map((v,i) => (
+                        <div className={"inline-flex overflow-x-auto"}>
+                            <span className="text-orange-500">{v ?? NaN}</span>
+                            {(i == value[2].length - 1 ? "" : ",")}
+                        </div>
+                    ))}
+                    )
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function EnumsElement<T extends string>(
+    {value,style} : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm  leading-relaxed text-zinc-300"}>
+                    <span className={"text-yellow-500"}>Enum</span>.
+                    {
+                        (value.match(/^Enum\.([^.]+)\.(.+)$/)?.slice(1) ?? []).map(
+                            (part,i) => (
+                                <div className={"inline-flex overflow-x-auto"}>
+                                    {(i == value[1].length - 1 ? "" : ".")}
+                                    <span className={"text-sky-500"}>
+                                        {part}
+                                    </span>
+                                </div>
+                            )
+                        )
+                    }
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function SuperClassElements<T extends [string,React.ReactNode[]]>(
+    {value,style,useBrackets} : ElementProps<T>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre className={"overflow-x-auto text-left"}>
+                <code className={"font-mono text-sm leading-relaxed text-zinc-300"}>
+                    <span className={"text-rose-400"}>new</span>{" "}
+                    <span className={"text-yellow-500"}>{value[0] ?? "Unknown"}</span>
+                    ({useBrackets ? "[" : ""}
+                    {value[1].map((v,i) => (
+                        <div className={"flex flex-col md:inline-flex ml-4 md:ml-0 overflow-x-auto"}>
+                            <div className={"inline-flex flex-col md:flex-row overflow-x-auto"}>
+                                {v}
+                                <p className={"hidden md:block leading-relaxed"}>
+                                    {(i == value[1].length - 1 ? "" : ",")}
+                                </p>
+                            </div>
+                        </div>
+                    ))}
+                    {useBrackets ? "]" : ""})
+                </code>
+            </pre>
+        </div>
+    )
+}
+
+export function ArraysElement(
+    {value,style} : ElementProps<React.ReactNode[]>
+) {
+    return (
+        <div className={style ?? styles.root}>
+            <pre>
+                <code>
+                    <span className="text-zinc-100">[
+                        {value.map((v,i) => (
+                            <span>
+                                {(v)}{(i == value.length - 1 ? "" : ",")}
+                            </span>
+                        ))}
+                        ]
                     </span>
                     <br/>
                 </code>

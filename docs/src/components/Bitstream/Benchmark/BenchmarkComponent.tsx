@@ -10,7 +10,7 @@ interface BenchmarksResults {
 
 export interface BenchmarkComponentProps {
     title : string,
-    input : string,
+    input : React.ReactNode,
     componentReuse : BenchmarksResults,
     componentInit : BenchmarksResults,
     details? : React.ReactNode
@@ -52,7 +52,7 @@ export class BenchmarkComponent extends Component<BenchmarkComponentProps> {
                 </p>
                 <p className={"leading-relaxed"}>
                     <strong>Input:</strong>{" "}
-                    <code className={styles.detailsLabel}>{this.props.input}</code>
+                    {this.props.input}
                 </p>
                 <div className="w-full md:w-64 border border-slate-400 my-5 "></div>
                 {RenderBenchmarkResult({
