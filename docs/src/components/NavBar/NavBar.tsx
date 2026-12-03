@@ -2,7 +2,10 @@
 import styles from "./NavBar.module.css";
 import { Link } from "react-router-dom";
 
+import {useSearch} from "../Search/SearchContext.tsx";
+
 function SearchBar() {
+    const {query, setQuery} = useSearch();
     return (
         <div className={styles.searchBar}>
             <Search className={styles.icon} />
@@ -10,9 +13,11 @@ function SearchBar() {
                 type="text"
                 placeholder="Search..."
                 className={styles.inputField}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
             />
         </div>
-    );
+    )
 }
 
 export function NavBar() {

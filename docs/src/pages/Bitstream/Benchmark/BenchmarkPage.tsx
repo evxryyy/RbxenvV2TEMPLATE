@@ -347,7 +347,7 @@ const BenchmarksData = [
                 "RotationCurveKey",
                 [
                     <NumbersElement style={"flex flex-col overflow-x-auto"} value={"0"}/>,
-                    <ClassElements style={"flex flex-col overflow-x-auto"} 
+                    <ClassElements style={"flex flex-col"} 
                                    value={["CFrame",["100.145","20.197","214.241"]]}/>,
                     <EnumsElement style={"flex flex-col overflow-x-auto"} 
                                   value={"Enum.KeyInterpolationMode.Cubic"}/>
@@ -381,9 +381,9 @@ const BenchmarksData = [
             value={[
                 "FloatCurveKey",
                 [
-                    <NumbersElement style={"flex flex-col overflow-x-auto"} value={"0"}/>,
-                    <NumbersElement style={"flex flex-col overflow-x-auto"} value={"41.748"}/>,
-                    <EnumsElement style={"flex flex-col overflow-x-auto"}
+                    <NumbersElement style={"flex flex-col"} value={"0"}/>,
+                    <NumbersElement style={"flex flex-col"} value={"41.748"}/>,
+                    <EnumsElement style={"flex flex-col"}
                                   value={"Enum.KeyInterpolationMode.Cubic"}/>
                 ]
             ]}
@@ -399,19 +399,19 @@ const BenchmarksData = [
             value={[
                 "ColorSequence",
                 [
-                    <SuperClassElements style={"flex flex-col overflow-x-auto"} value={[
+                    <SuperClassElements style={""} value={[
                         "ColorSequenceKeypoint",
                         [
-                            <NumbersElement style={"flex flex-col overflow-x-auto"} value={"0"}/>,
-                            <FromClassElements style={"flex flex-col overflow-x-auto"} 
+                            <NumbersElement style={"flex flex-col"} value={"0"}/>,
+                            <FromClassElements style={"flex flex-col"} 
                                                value={["Color3","fromRGB",["255","255","255"]]}/>
                         ]
                     ]}/>,
-                    <SuperClassElements style={"flex flex-col overflow-x-auto"} value={[
+                    <SuperClassElements style={""} value={[
                         "ColorSequenceKeypoint",
                         [
-                            <NumbersElement style={"flex flex-col overflow-x-auto"} value={"1"}/>,
-                            <FromClassElements style={"flex flex-col overflow-x-auto"}
+                            <NumbersElement style={"flex flex-col"} value={"1"}/>,
+                            <FromClassElements style={"flex flex-col"}
                                                value={["Color3","fromRGB",["0","0","0"]]}/>
                         ]
                     ]}/>,
@@ -438,19 +438,13 @@ const BenchmarksData = [
             value={[
                 "NumberSequence",
                 [
-                    <SuperClassElements style={"inline-flex overflow-x-auto"} value={[
+                    <ClassElements style={"inline-flex"} value={[
                         "NumberSequenceKeypoint",
-                        [
-                            <NumbersElement style={"inline-flex overflow-x-auto"} value={"0"}/>,
-                            <NumbersElement style={"inline-flex overflow-x-auto"} value={"1.98"}/>,
-                        ]
+                        ["0","1.98"]
                     ]}/>,
-                    <SuperClassElements style={"inline-flex overflow-x-auto"} value={[
+                    <ClassElements style={"inline-flex"} value={[
                         "NumberSequenceKeypoint",
-                        [
-                            <NumbersElement style={"inline-flex overflow-x-auto"} value={"1"}/>,
-                            <NumbersElement style={"inline-flex overflow-x-auto"} value={"10.125"}/>,
-                        ]
+                        ["1","10.125"]
                     ]}/>,
                 ]
             ]}
@@ -524,7 +518,7 @@ export default function BenchmarkPage() {
                     <p className={"leading-relaxed text-2xl"}>
                         <strong>Results</strong>
                         <TableProperty 
-                            Properties={staticMetrics} 
+                            Properties={Array.from({length: staticMetrics.length - 1},(_,i) =>  staticMetrics[i + 1])} 
                             Values={[
                                 "~115.476 ms",
                                 "0.001155 ms",
