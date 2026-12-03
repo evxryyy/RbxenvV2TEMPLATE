@@ -1,0 +1,34 @@
+﻿.overlayEnter {
+    animation: overlayFadeIn 200ms ease-out forwards;
+}
+
+@keyframes overlayFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.itemEnter {
+    animation: itemFadeIn 250ms ease-out both;
+    transition: padding 150ms ease;
+}
+
+.itemEnter:hover {
+    padding-left: 8px;
+}
+
+@keyframes itemFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
