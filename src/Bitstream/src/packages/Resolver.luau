@@ -17,7 +17,7 @@ type NumberSequence<T = ""> = TypeHelper.NumberSequence<T>
 type IterationCallback<A = unknown,T = TypeHelper.BitstreamTypeNames> = (typeName : T,value : A) -> ()
 
 type ResolveCallback<T = TypeHelper.BitstreamTypeNames> = (
-type: T,count: number?,adress: string?
+	type: T,count: number?,adress: string?
 ) -> ()
 
 export type HeapSlot = {
