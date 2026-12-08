@@ -1,6 +1,5 @@
 ﻿--!strict
-
-local Extensions = require("./Extensions")
+const Extensions = require("./Extensions")
 
 -- Fake memory addresses: the root is 0x0A00, then a global counter (0x1A01, 0x1A02, ...)
 export const ROOT_ADDRESS = 0x0A00

@@ -1,5 +1,5 @@
-﻿--!native
---!strict
+﻿--!strict
+--!native
 --!optimize 2
 
 const Constants = require("./packages/Constants")
