@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 
 const Utilities = require("./Utilities")
 const TypeHelper = require("./TypeHelper")

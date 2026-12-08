@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 
 --[[
 	Author : evxry_ll
@@ -333,5 +333,19 @@ export type Array = {
 }
 
 export type UncompiledArray = {read string | UncompiledArray | unknown }
+export type UncompiledStruct = {[string]: Array | string | IndexType | UncompiledStruct | unknown }
+
+export type Struct = {
+	read Type : "Struct",
+	read Fields : {[string]: Array | string | Struct | IndexType }
+}
+
+export type BitstreamTableType = {
+	Type : BitstreamTypeNames,
+	Types : {read IndexType | Array },
+	Length : number,
+	Fields : {read [string] : IndexType | Struct | Array | any },
+	Option : string,
+}
 
 return nil

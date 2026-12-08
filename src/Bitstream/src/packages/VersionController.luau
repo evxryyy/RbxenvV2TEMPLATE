@@ -1,5 +1,4 @@
-﻿--!strict
-
+--!strict
 const HttpService = game:GetService("HttpService")
 
 type IConfiguration = {VerifyVersion : boolean}

@@ -1,19 +1,15 @@
-﻿--!strict
+--!strict
+const TypeHelper = require("./TypeHelper")
 
-const typeHelper = require("./typeHelper")
-
-const abs = math.abs; const floor = math.floor;
-const log = math.log; const ceil = math.ceil;
-
-@native function getBytesData(n : number,clampBits : boolean) : typeHelper.BytesData
+@native function getBytesData(n : number,clampBits : boolean) : TypeHelper.BytesData
 	if(n < 0) then
 		local bits = 1
-		local value = abs(n)
+		local value = math.abs(n)
 		while (value > 0) do
-			value = floor(value / 2)
+			value = math.floor(value / 2)
 			bits += 1
 		end
-		const bytes = ceil(bits / 8)
+		const bytes = math.ceil(bits / 8)
 		return {
 			bits = if(clampBits) then bytes * 8 else bits,
 			bytes = bytes,
@@ -21,8 +17,8 @@ const log = math.log; const ceil = math.ceil;
 		}
 	end
 	if(n == 0) then return {bits = 1, bytes = 1, isUnsigned = true} end
-	const bits = ceil(log(n + 1,2))
-	const bytes = ceil(bits / 8)
+	const bits = math.ceil(math.log(n + 1,2))
+	const bytes = math.ceil(bits / 8)
 	return {
 		bits = if(clampBits) then bytes * 8 else bits,
 		bytes = bytes,
@@ -33,7 +29,7 @@ end
 @native function ensureCapacity(b : buffer,offset : number,payload : number,perfomAutoAllocation : boolean) : buffer
 	const bufferSize = buffer.len(b)
 	offset = if(offset <= bufferSize) then offset else bufferSize
-	const required = floor(offset) + payload
+	const required = math.floor(offset) + payload
 	if(bufferSize <= required and perfomAutoAllocation) then
 		const newBuffer = buffer.create(required)
 		buffer.copy(newBuffer,0,b,0,bufferSize)
@@ -54,14 +50,14 @@ end
 const Utilities = {}
 Utilities.__index = Utilities
 
-function Utilities.getEquivalentBytesInfoFromNumber(n : number, clampBits : boolean?) : typeHelper.BytesData
+function Utilities.getEquivalentBytesInfoFromNumber(n : number, clampBits : boolean?) : TypeHelper.BytesData
 	return getBytesData(n,clampBits or false)
 end
 
 function Utilities.isBool8(bools : {boolean}) : boolean
 	local result = true
 	for i = 1,#bools do
-		if(not (typeof(bools[i]) == "boolean")) then
+		if(not (type(bools[i]) == "boolean")) then
 			result = false;
 			break;
 		end
@@ -72,10 +68,10 @@ end
 
 function Utilities.isArray(values : {[number] : any}) : boolean
 	local result = true
-	for i = 1,#values do 
-		if(typeof(values[i]) == "nil") then 
+	for i = 1,#values do
+		if(type(values[i]) == "nil") then
 			result = false
-			break 
+			break
 		end
 	end
 	return result
@@ -83,7 +79,7 @@ end
 
 function Utilities.isStruct(struct : {[string] : any}) : boolean
 	for k,_ in pairs(struct) do
-		if(typeof(k) == "string") then
+		if(type(k) == "string") then
 			return true
 		end
 	end

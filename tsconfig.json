@@ -8,7 +8,7 @@
     "incremental": true,
     "strictNullChecks": false,
     "target": "ESNext",
-    "rootDir": "src@rbxts",
+    "rootDir": "src",
     "outDir": "out",
     "declaration": true,
     "noLib": true,
@@ -16,5 +16,5 @@
     "moduleDetection": "force",
     "typeRoots": ["node_modules/@rbxts"], 
   },
-  "include": ["src@rbxts/**/*"]
+  "include": ["src/**/*"]
 }

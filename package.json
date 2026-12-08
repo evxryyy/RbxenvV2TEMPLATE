@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:bitstream": "cd src@rbxts/Bitstream && npm run build",
-    "pack:bitstream": "cd src@rbxts/Bitstream && npm pack"
+    "build:bitstream": "cd src/Bitstream && npm run build",
+    "pack:bitstream": "cd src/Bitstream && npm pack"
   },
   "devDependencies": {
     "@typescript-eslint/parser": "^8.73.0",

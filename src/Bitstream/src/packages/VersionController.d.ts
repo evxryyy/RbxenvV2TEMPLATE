@@ -1,0 +1,1 @@
+export declare function verifyVersion(version : string) : void;

@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 
 export type Connection<A...> = {
 	Connected:				boolean,

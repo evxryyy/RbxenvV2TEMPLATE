@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 
 const TypeHelper = require("./TypeHelper")
 
@@ -265,6 +265,32 @@ end
 	end
 	return compiledArray :: T
 end
+		
+@native function Enumeration.SchemaBuilder.Struct<T>(struct: TypeHelper.UncompiledStruct) : TypeHelper.Struct
+	const compiledStruct = {
+		Type = "Struct",
+		Fields = {}
+	}
+	for field,fieldType in pairs(struct) do
+		const fieldTypeName = type(fieldType)
+		if(fieldTypeName == "function") then
+			compiledStruct.Fields[field] = ((fieldType :: unknown) :: () -> string)()
+		elseif(fieldTypeName == "table") then
+			const desc = fieldType :: TypeHelper.UncompiledStruct
+			if((desc :: any).Type) then
+				compiledStruct.Fields[field] = desc :: any
+			else
+				compiledStruct.Fields[field] = Enumeration.SchemaBuilder.Struct(desc)
+			end
+		else
+			compiledStruct.Fields[field] = fieldType :: any
+		end
+	end
+	return compiledStruct
+end
+
+-- Alias for struct
+Enumeration.SchemaBuilder.Dictionary = Enumeration.SchemaBuilder.Struct
 
 -- Given the specified number n, searches the list for the exact corresponding type (e.g., 0 → I8).
 function Enumeration.fromValue(n : number) : keyof<typeof(Enumeration.BitstreamEnumeration)>

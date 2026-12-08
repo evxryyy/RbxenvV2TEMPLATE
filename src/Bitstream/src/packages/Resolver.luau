@@ -1,4 +1,6 @@
-﻿--!strict
+--!strict
+--!native
+--!optimize 2
 
 const Enumeration = require("./Enumeration")
 const Constants = require("./Constants")
@@ -11,6 +13,10 @@ type ColorSequence<T = ""> = TypeHelper.ColorSequence<T>
 type NumberSequence<T = ""> = TypeHelper.NumberSequence<T>
 
 type IterationCallback<A = unknown,T = TypeHelper.BitstreamTypeNames> = (typeName : T,value : A) -> ()
+
+type ResolveCallback<T = TypeHelper.BitstreamTypeNames> = (
+	type: T,count: number?,adress: string?
+) -> ()
 
 const ERROR_LIST = {
 	DEEPLY_NESTED_ARRAY = [[
@@ -33,7 +39,7 @@ const VALID_PREFIXES : {string} = {"RotationCurveKey","ColorSequence","FloatCurv
 	Returns the family prefix of a type name (e.g., "RotationCurveKeyQuaternion" -> "RotationCurveKey"),
 	or an empty string if the type does not belong to a prefixed family.
 ]]
-@native const function getPrefixPart(valueType : string) : string
+const function getPrefixPart(valueType : string) : string
 	for i = 1, #VALID_PREFIXES do
 		const prefix = VALID_PREFIXES[i]
 		if(string.sub(valueType,1,#prefix) == prefix) then return prefix end
@@ -45,7 +51,7 @@ end
 	Returns what follows the family prefix of a type name (e.g., "RotationCurveKeyQuaternion" -> "Quaternion"),
 	or an empty string if there is no prefix or nothing after it.
 ]]
-@native const function getTechnicalPart(valueType : string) : string
+const function getTechnicalPart(valueType : string) : string
 	for i = 1, #VALID_PREFIXES do
 		const prefix = VALID_PREFIXES[i]
 		const prefixLength = #prefix
@@ -76,29 +82,36 @@ end
 	Splits a type name and its count pattern (e.g., "Enum:2" -> "Enum", 2).
 	Returns the name untouched and nil when there is no valid count pattern.
 ]]
-@native const function catchCountPattern(typeName : string) : (string,number?)
-	if(string.find(typeName,":",1,true) == nil) then return typeName,nil end
-	const name,digits = string.match(typeName,"^([^:]+):(%d+)$")
-	if(name == nil or digits == nil) then return typeName,nil end
-	return name,tonumber(digits)
+const function catchCountPattern(typeName : string) : (string,number?)
+	if const colonIdx = string.find(typeName,":",1,true) then
+		if const num = tonumber(string.sub(typeName,colonIdx + 1)) then
+			return string.sub(typeName,1,colonIdx - 1),num
+		end
+	end
+	return typeName,nil
 end
 
 --[[
 	Iterates a nested array: each descriptor consumes one value, or `count` consecutive values
 	when it carries a count pattern.
 ]]
-const function iterateNestedArray(
+@native const function iterateNestedArray(
 	elementType : TypeHelper.Array,
 	elements : {unknown},
 	callback : IterationCallback
-) : ()
+)
 	const childTypes = elementType.Types
 	local index = 1
 	for typeIndex = 1,#childTypes do
 		const childElementType = childTypes[typeIndex]
 		local rawName : unknown = childElementType
 		if(type(childElementType) == "table") then
-			rawName = (childElementType :: TypeHelper.BitstreamTableType).Type
+			if(childElementType.Type == "Array") then
+				iterateNestedArray(childElementType,elements[index] :: {unknown},callback)
+				continue
+			else
+				rawName = (childElementType :: TypeHelper.BitstreamTableType).Type
+			end
 		end
 		const elementTypeName,hasCountPattern = catchCountPattern(rawName :: string)
 		const typeName = (elementTypeName :: unknown) :: TypeHelper.BitstreamTypeNames
@@ -122,7 +135,6 @@ const function catchElement(
 	if(type(element) == "table") then
 		const elementTypeIs = elementType :: TypeHelper.BitstreamTableType
 		if(elementTypeIs.Type == "Array") then
-			if(containNestedArray(elementTypeIs)) then error(ERROR_LIST.DEEPLY_NESTED_ARRAY) end
 			iterateNestedArray(elementTypeIs,element :: {unknown},callback)
 		elseif(elementTypeIs.Type == "Struct") then
 			error(ERROR_LIST.ITERATE_STRUCT_IN_ARRAY)
@@ -167,7 +179,7 @@ Resolver.MAPPED_RBX_TYPES = {
 ]]
 function Resolver.iterateArray(
 	arrayDescriptor : TypeHelper.Array,
-	array : {unknown},
+	array : {any},
 	callback : IterationCallback
 ) : ()
 	const childTypes = arrayDescriptor.Types
@@ -200,6 +212,36 @@ function Resolver.iterateArray(
 			valueIndex += 1
 		end
 	end
+end
+
+function Resolver.iterateStruct(
+	struct : TypeHelper.Struct,
+	structValue : {[string] : any},
+	callback : IterationCallback
+) : ()
+	for key,value in pairs(struct.Fields) do
+		if(structValue[key] == nil) then continue end
+		if(type(value) == "table") then
+			const _TEMPValue = value :: TypeHelper.BitstreamTableType
+			if(_TEMPValue.Type == "Array") then
+				Resolver.iterateArray(_TEMPValue,structValue[key],callback)
+			elseif(_TEMPValue.Type == "Struct") then
+				Resolver.iterateStruct(_TEMPValue,structValue[key],callback)
+			else
+				catchElement((value :: unknown) :: TypeHelper.IndexType,structValue[key],callback)
+			end
+		else
+			catchElement((value :: unknown) :: TypeHelper.IndexType,structValue[key],callback)
+		end
+	end
+end
+
+function Resolver.resolveArray(
+	array : TypeHelper.Array,
+	callback : ResolveCallback,
+	adress : string?
+) : ()
+
 end
 
 return Resolver
