@@ -4,9 +4,9 @@
 
 const Constants = require("./packages/Constants")
 const Extensions = require("./packages/Extensions")
+const Addresses = require("./packages/Addresses")
 
-const ROOT = 0x0A00
-const BASE = 0x1A00 -- 6656 (global counter : 0x1A01, 0x1A02, ...)
+const ROOT,BASE = Addresses.ROOT_ADDRESS,Addresses.BASE_ADDRESS
 
 type Slot = { kind: string, value: any, width: number }
 type Node = { tbl: { any }, address: number }

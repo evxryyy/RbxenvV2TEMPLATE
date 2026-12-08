@@ -6,6 +6,8 @@ const Enumeration = require("./Enumeration")
 const Constants = require("./Constants")
 const Utilities = require("./Utilities")
 const TypeHelper = require("./TypeHelper")
+const Extensions = require("./Extensions")
+const Addresses = require("./Addresses")
 
 type RotationCurveKey<T = ""> = TypeHelper.RotationCurveKey<T>
 type FloatCurveKey<T = ""> = TypeHelper.FloatCurveKey<T>
@@ -15,8 +17,18 @@ type NumberSequence<T = ""> = TypeHelper.NumberSequence<T>
 type IterationCallback<A = unknown,T = TypeHelper.BitstreamTypeNames> = (typeName : T,value : A) -> ()
 
 type ResolveCallback<T = TypeHelper.BitstreamTypeNames> = (
-	type: T,count: number?,adress: string?
+type: T,count: number?,adress: string?
 ) -> ()
+
+export type HeapSlot = {
+	Pointer : number?,
+	Type : TypeHelper.BitstreamTypeNames?,
+	Count : number?,
+}
+
+export type ArrayHeap = {
+	Records: {{HeapSlot}}
+}
 
 const ERROR_LIST = {
 	DEEPLY_NESTED_ARRAY = [[
@@ -34,6 +46,8 @@ const ERROR_LIST = {
 }
 
 const VALID_PREFIXES : {string} = {"RotationCurveKey","ColorSequence","FloatCurveKey","NumberSequence"}
+
+const ROOT_ADDRESS,BASE_ADDRESS = Addresses.ROOT_ADDRESS,Addresses.BASE_ADDRESS
 
 --[[
 	Returns the family prefix of a type name (e.g., "RotationCurveKeyQuaternion" -> "RotationCurveKey"),
@@ -63,22 +77,6 @@ const function getTechnicalPart(valueType : string) : string
 end
 
 --[[
-	Returns true if the array descriptor contains an Array or a Struct descriptor.
-	Every descriptor is checked (the previous version stopped at the first table).
-]]
-const function containNestedArray(array : TypeHelper.Array) : boolean
-	const childTypes = array.Types
-	for i = 1,#childTypes do
-		const elementType = childTypes[i]
-		if(type(elementType) == "table") then
-			const kind = (elementType :: TypeHelper.BitstreamTableType).Type
-			if(kind == "Array" or kind == "Struct") then return true end
-		end
-	end
-	return false
-end
-
---[[
 	Splits a type name and its count pattern (e.g., "Enum:2" -> "Enum", 2).
 	Returns the name untouched and nil when there is no valid count pattern.
 ]]
@@ -91,59 +89,59 @@ const function catchCountPattern(typeName : string) : (string,number?)
 	return typeName,nil
 end
 
---[[
-	Iterates a nested array: each descriptor consumes one value, or `count` consecutive values
-	when it carries a count pattern.
-]]
-@native const function iterateNestedArray(
-	elementType : TypeHelper.Array,
-	elements : {unknown},
-	callback : IterationCallback
-)
-	const childTypes = elementType.Types
-	local index = 1
-	for typeIndex = 1,#childTypes do
-		const childElementType = childTypes[typeIndex]
-		local rawName : unknown = childElementType
-		if(type(childElementType) == "table") then
-			if(childElementType.Type == "Array") then
-				iterateNestedArray(childElementType,elements[index] :: {unknown},callback)
-				continue
+@native const function compileArray(rootDescriptor : TypeHelper.Array) : ArrayHeap
+	const records : {{HeapSlot}} = {}
+	const queue : {TypeHelper.Array} = {rootDescriptor}
+	local head = 1
+
+	while head <= #queue do
+		const childTypes = queue[head].Types
+		head += 1
+
+		const slots : {HeapSlot} = {}
+		for i = 1,#childTypes do
+			const childType = childTypes[i]
+			if(type(childType) == "table") then
+				const tableType = childType :: TypeHelper.BitstreamTableType
+				if(tableType.Type == "Array") then
+					table.insert(queue,childType)
+					table.insert(slots,{Pointer = #queue - 1})
+				elseif(tableType.Type == "Struct") then
+					error(ERROR_LIST.ITERATE_STRUCT_IN_ARRAY)
+				else
+					const typeName,count = catchCountPattern(tableType.Type)
+					local descriptor : any = childType
+					if(count) then
+						descriptor = table.clone(childType :: any)
+						descriptor.Type = typeName
+					end
+					table.insert(slots,{Type = descriptor :: TypeHelper.BitstreamTypeNames,Count = count})
+				end
 			else
-				rawName = (childElementType :: TypeHelper.BitstreamTableType).Type
+				const typeName,count = catchCountPattern((childType :: unknown) :: string)
+				table.insert(slots,{Type = typeName :: TypeHelper.BitstreamTypeNames,Count = count})
 			end
 		end
-		const elementTypeName,hasCountPattern = catchCountPattern(rawName :: string)
-		const typeName = (elementTypeName :: unknown) :: TypeHelper.BitstreamTypeNames
-		if(hasCountPattern) then
-			for _ = 1,hasCountPattern do
-				callback(typeName,elements[index])
-				index += 1
-			end
-		else
-			callback(typeName,elements[index])
-			index += 1
-		end
+
+		table.insert(records,slots)
 	end
+
+	return {Records = records}
 end
 
-const function catchElement(
-	elementType : TypeHelper.IndexType | TypeHelper.Array,
-	element : unknown,
-	callback : IterationCallback
-) : ()
-	if(type(element) == "table") then
-		const elementTypeIs = elementType :: TypeHelper.BitstreamTableType
-		if(elementTypeIs.Type == "Array") then
-			iterateNestedArray(elementTypeIs,element :: {unknown},callback)
-		elseif(elementTypeIs.Type == "Struct") then
-			error(ERROR_LIST.ITERATE_STRUCT_IN_ARRAY)
-		else
-			callback((elementTypeIs :: unknown) :: TypeHelper.BitstreamTypeNames,element)
-		end
-	else
-		callback((elementType :: unknown) :: TypeHelper.BitstreamTypeNames,element)
+--[[
+	Compiled heaps are cached per descriptor (the descriptors built by `Enumeration.SchemaBuilder.Array` are reused).
+	The cache assumes that a descriptor is not mutated after its first use.
+]]
+const heapCache = setmetatable({} :: {[TypeHelper.Array]: ArrayHeap},{__mode = "k"})
+
+@native const function getHeap(arrayDescriptor : TypeHelper.Array) : ArrayHeap
+	local heap = heapCache[arrayDescriptor]
+	if(heap == nil) then
+		heap = compileArray(arrayDescriptor)
+		heapCache[arrayDescriptor] = heap
 	end
+	return heap
 end
 
 const Resolver = {}
@@ -166,7 +164,17 @@ Resolver.MAPPED_RBX_TYPES = {
 }
 
 --[[
-	Iterates through the compiled array generated by `Enumeration.Array(...)`, including all types and compiled nested arrays.
+	Returns the flattened records of a compiled array descriptor (cached, compiled once per descriptor).
+	Use it to build the structure string ("0A00=@1A01,@1A02|1A01=|1A02=U8,@1A03|1A03=U8") 
+	or to know in which order the values are written.
+]]
+function Resolver.compileArray(arrayDescriptor: TypeHelper.Array) : ArrayHeap
+	return getHeap(arrayDescriptor)
+end
+
+--[[
+	Iterates through the compiled array generated by `Enumeration.Array(...)`, including all types and compiled nested arrays,
+	at any depth.
 	
 	Each element is passed to the callback defined in `iterateArray`. 
 	The first argument is the typename (`BitstreamTypeNames`), and the second is the array value (`unknown`).
@@ -174,42 +182,52 @@ Resolver.MAPPED_RBX_TYPES = {
 	Please note that types containing arrays internally, such as `String` or `RotationCurveKey`, retain their original structure.
 	If a count pattern is present, it is automatically removed to retrieve the direct type.
 	
+	Values are visited record by record, in the order of the fake addresses (0A00, 1A01, 1A02, ...):
+	the whole root array first, then each nested array (breadth-first, not depth-first).
+	This is the order of the values in the buffer, and the order in which they must be read back.
+	
 	The callback should primarily be used for writing operations. 
 	In most cases, if the callback is not used for writing, `iterateArray` should not be used unnecessarily
 ]]
 function Resolver.iterateArray(
-	arrayDescriptor : TypeHelper.Array,
-	array : {any},
-	callback : IterationCallback
+	arrayDescriptor: TypeHelper.Array,
+	array: {any},
+	callback: IterationCallback
 ) : ()
-	const childTypes = arrayDescriptor.Types
-	local valueIndex = 1
-	for index = 1,#childTypes do
-		const arrayType = childTypes[index]
-		if(type(arrayType) == "string") then
-			const elementTypeName,hasCountPattern = catchCountPattern((arrayType :: unknown) :: string)
-			const typeName = (elementTypeName :: unknown) :: TypeHelper.BitstreamTypeNames
-			if(hasCountPattern) then
-			-- A count pattern reads either `count` consecutive values, or `count` values held in one sub-array
-				if(type(array[valueIndex]) == "table") then
-					const subArray = array[valueIndex] :: {unknown}
-					for i = 1,hasCountPattern do
-						callback(typeName,subArray[i])
-					end
-					valueIndex += 1
-				else
-					for _ = 1,hasCountPattern do
-						callback(typeName,array[valueIndex])
-						valueIndex += 1
-					end
-				end
-			else
-				callback(typeName,array[valueIndex])
+	const records = getHeap(arrayDescriptor).Records
+	const valuesOf : {{any}} = {array}
+	for i = 1,#records do
+		const slots,values = records[i],valuesOf[i]
+		local valueIndex = 1
+		for j = 1,#slots do
+			const slot = slots[j]
+			const pointer = slot.Pointer
+			if(pointer) then
+				const child = values[valueIndex]
+				assert(type(child) == "table","An Array Descriptor expects a nested array as value")
+				valuesOf[pointer + 1] = child :: {any}
 				valueIndex += 1
+			else
+				const typeName = slot.Type :: TypeHelper.BitstreamTypeNames
+				const count = slot.Count
+				if(count) then
+					const first : any = values[valueIndex]
+					if(type(first) == "table" and typeName ~= "Bool8") then
+						for k = 1,count do
+							callback(typeName,first[i])
+						end
+						valueIndex += 1
+					else
+						for _ = 1,count do
+							callback(typeName,values[valueIndex])
+							valueIndex += 1
+						end
+					end
+				else
+					callback(typeName,values[valueIndex])
+					valueIndex += 1
+				end
 			end
-		else
-			catchElement(arrayType,array[valueIndex],callback)
-			valueIndex += 1
 		end
 	end
 end
@@ -228,20 +246,12 @@ function Resolver.iterateStruct(
 			elseif(_TEMPValue.Type == "Struct") then
 				Resolver.iterateStruct(_TEMPValue,structValue[key],callback)
 			else
-				catchElement((value :: unknown) :: TypeHelper.IndexType,structValue[key],callback)
+				callback((value :: unknown) :: TypeHelper.BitstreamTypeNames,structValue[key])
 			end
 		else
-			catchElement((value :: unknown) :: TypeHelper.IndexType,structValue[key],callback)
+			callback((value :: unknown) :: TypeHelper.BitstreamTypeNames,structValue[key])
 		end
 	end
-end
-
-function Resolver.resolveArray(
-	array : TypeHelper.Array,
-	callback : ResolveCallback,
-	adress : string?
-) : ()
-
 end
 
 return Resolver
