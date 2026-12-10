@@ -36,6 +36,7 @@ declare namespace Resolver {
     ) : void
     
     function compileArray(arrayDescriptor : TypeHelper.Array) : ArrayHeap
+    function compileStruct(structDescriptor : TypeHelper.Struct) : ArrayHeap
     function heapToStructure(heap : ArrayHeap) : string
     function structureToHeap(structure : string) : ArrayHeap
 }

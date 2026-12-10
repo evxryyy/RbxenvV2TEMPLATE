@@ -26,13 +26,7 @@ const f24_exp_bits = 5 -- 5 (used for 24 bit fp fixed numbers)
 const f24_mant_bits = 18 -- 18 (used for 24 bit fp fixed numbers)
 
 --[[
-	@function floatToBits
-	
-	@param : number -- The number to convert.
-	
-	@returns : number -- The number converted to bits.
-	
-	Convert a float to its unsigned 32-bit representation.
+
 ]]
 @native
 export function floatToBits(n) : number
@@ -40,12 +34,7 @@ export function floatToBits(n) : number
 end
 
 --[[
-	@function bitsToFloat
-	
-	@param bits : number -- The number in bits to convert.
-	@returns : number -- The number converted to float.
-	
-	Convert a 32-bit unsigned integer to a float.
+
 ]]
 @native
 export function bitsToFloat(bits) : number
@@ -53,13 +42,7 @@ export function bitsToFloat(bits) : number
 end
 
 --[[
-	@function axisAngleToQuaternion
-	
-	@param axis : vector
-	@param angle : number
-	
-	@returns {X : number, Y : number, Z : number, W : number} -- Quaternion
-	Converts an axis-angle representation to a quaternion.
+
 ]]
 @native
 export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper.Quaternion
@@ -75,13 +58,7 @@ export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper
 end
 
 --[[
-	@function quaternionToCFrame
-	
-	@param pos : Vector3
-	@param quaternion : {X : number, Y : number, Z : number, W : number}
-	
-	@returns : CFrame
-	Converts a quaternion to a CFrame with the given position.
+
 ]]
 @native
 export function quaternionToCFrame(pos : Vector3,quaternion : TypeHelper.Quaternion) : CFrame
@@ -105,24 +82,7 @@ export function quaternionToCFrame(pos : Vector3,quaternion : TypeHelper.Quatern
 end
 
 --[[
-	@function toFloat16
 
-	@param value : number
-	The float32 value to convert.
-
-	@returns Tuple(
-		uint16: number,
-		sign: number,
-		mantissa: number,
-		exponent: number
-	)
-
-	Returns the IEEE 754 half-precision floating-point representation.
-
-	- uint16: The encoded 16-bit unsigned integer value.
-	- sign: The sign bit (0 = positive, 1 = negative).
-	- mantissa: The 10-bit mantissa field.
-	- exponent: The 5-bit exponent field.
 ]]
 @native
 export function toFloat16(value : number) : (number,number,number,number)
@@ -147,15 +107,7 @@ export function toFloat16(value : number) : (number,number,number,number)
 end
 
 --[[
-	@function decodeF16
-	
-	@param buff : buffer
-	The buffer containing the 16-bit float.
-	@param offset : number
-	The offset to start reading from.
-	
-	@returns : number
-	Decodes a 16-bit IEEE 754 half-precision floating-point value from the buffer at the specified offset.
+
 ]]
 @native
 export function decodeF16(buff : buffer,offset : number) : number
@@ -180,14 +132,33 @@ export function decodeF16(buff : buffer,offset : number) : number
 	return if(sign == 0) then value else -value;
 end
 
+--[[
+	Searches for a type identifier in the `BitstreamEnumeration` table and returns the corresponding type name.
+	
+	searchEnumTypeIdentifier(0) -> "I8"
+	searchEnumTypeIdentifier(15) -> "F8"
+	
+	An error is thrown if the type identifier is not found.
+]]
 @native
-export function searchEnumTypeIdentifier<EnumItem>(typeIdentifier : number) : EnumItem
-	return Enumeration.fromValue(typeIdentifier)
+export function searchEnumTypeIdentifier<T>(typeIdentifier : number) : TypeHelper.BitstreamTypeNames
+	return Enumeration.fromValue(typeIdentifier) :: T
 end
 
-export function bitstreamTypesToLiteralTypes(typeName) : string
+
+--[[
+	Convert a string type name to a literal type.
+	
+	bitstreamTypesToLiteralTypes("I8") -> "number"
+	bitstreamTypesToLiteralTypes("String") -> "string"
+	bitstreamTypesToLiteralTypes(RotationCurveKeyType) -> "RotationCurveKey"
+	
+	if the type name is already by default a type for roblox like "UDim" will directly be "UDim"
+	Otherwise its check for the `ROBLOX_TYPES` table. (i.e "CFrameF32" -> "CFrame") etc... (look at the `ROBLOX_TYPES` table)
+]]
+export function bitstreamTypesToLiteralTypes(typeName : string) : string
 	if const rbxlType = ROBLOX_TYPES[typeName] then
-		return rbxlType
+	return rbxlType
 	end
 	const symbol = string.sub(typeName,1,1)
 	const isOnly3Letters = (#typeName == 3)
@@ -199,7 +170,9 @@ export function bitstreamTypesToLiteralTypes(typeName) : string
 	return typeName
 end
 
+--[[
 
+]]
 @native
 export function encodeF24(float : number) : number
 	local sign = 0
@@ -226,8 +199,11 @@ export function encodeF24(float : number) : number
 	return bit32.bor(bit32.lshift(sign, 23),bit32.lshift(exponent, 18),mantissa)
 end
 
+--[[
+
+]]
 @native
-export function decodeF24(b24 : number) : number
+export function decodeF24(b24: number) : number
 	const sign = bit32.extract(b24,23,1)
 	const exponent = bit32.extract(b24,f24_mant_bits,f24_exp_bits)
 	const mantissa = bit32.extract(b24,0,f24_mant_bits)
@@ -241,8 +217,11 @@ export function decodeF24(b24 : number) : number
 	return if(sign == 1) then -value else value;
 end
 
+--[[
+
+]]
 @native
-export function encodeF8(float : number) : number
+export function encodeF8(float: number) : number
 	local sign = 0
 	if(float < 0) then
 		sign = 1; float = -float;
@@ -263,8 +242,11 @@ export function encodeF8(float : number) : number
 	return bit32.bor(bit32.lshift(sign,7),bit32.lshift(exponent,3),mantissa)
 end
 
+--[[
+
+]]
 @native
-export function decodeF8(b8 : number) : number
+export function decodeF8(b8: number) : number
 	const sign = bit32.rshift(b8,7)
 	const exponent = bit32.band(bit32.rshift(b8,3),f15bit)
 	const mantissa = bit32.band(b8,0x7)
@@ -273,17 +255,80 @@ export function decodeF8(b8 : number) : number
 	return if(sign == 1) then -value else value;
 end
 
+--[[
+	Formats a number as a zero-padded, 4-digit, uppercase hexadecimal string.
+
+	hex(0)     -> "0000"
+	hex(10)    -> "000A"
+	hex(255)   -> "00FF"
+	hex(65535) -> "FFFF"
+
+	The fixed width of 4 characters lets a reader cut addresses out of a structure string at fixed positions
+	(5 characters per address plus its separator, see `hex4`).
+
+	`address` must be a non-negative integer: a number with a fractional part makes `string.format` error.
+	Above 0xFFFF the result is longer than 4 characters (it is not truncated), so such an address
+	would not round-trip with a 4-character reader.
+	
+	@returns : string the hexadecimal representation of the address.
+]]
 @native
 export function hex(address: number) : string return string.format("%04X",address) end
 
+--[[
+	Converts the byte (character code) of an uppercase hexadecimal digit to its value.
+
+	hexDigit(string.byte("0")) -> 0
+	hexDigit(string.byte("9")) -> 9
+	hexDigit(string.byte("A")) -> 10
+	hexDigit(string.byte("F")) -> 15
+
+	It is the reverse of one digit written by `hex`, which only produces "0-9" and "A-F".
+	A branch on `b <= 57` ("9") is enough: the digits "0-9" start at 48, the letters "A-F" start at 65.
+
+	There is no validation, to keep it fast (it is meant for a loop over a structure string):
+	- lowercase letters are NOT supported: hexDigit(string.byte("a")) gives 42, not 10;
+	- any other byte gives a meaningless number (":" gives 3, "G" gives 16).
+	Check or uppercase the input first if it does not come from `hex`.
+	
+	@returns : number the value of the hexadecimal digit.
+]]
 export function hexDigit(b: number) : number return (b <= 57) and b - 48 or b - 55 end
 
+--[[
+	Reads 4 hexadecimal characters of a string and returns the number they write.
+	It is the reverse of `hex`: hex4(hex(n),1) == n for 0 <= n <= 0xFFFF.
+
+	hex4("0000",1)      -> 0
+	hex4("00FF",1)      -> 255
+	hex4("FFFF",1)      -> 65535
+	hex4("0A00=U8",1)   -> 2560   (only the 4 characters from `i` are read)
+	hex4("@1A01",2)     -> 6657   (`i` is 1-based, so 2 skips the "@" of a pointer)
+
+	Parameters:
+	- s : the string that holds the address (a structure string for example).
+	- i : position of the first of the 4 characters (1-based).
+
+	The 4 bytes are fetched with a single `string.byte` call, then combined digit by digit:
+	((d1 * 16 + d2) * 16 + d3) * 16 + d4, which avoids `tonumber` and any substring allocation.
+	It is meant to be called in a loop over a structure string.
+
+	There is no validation, same limits as `hexDigit`:
+	- uppercase digits only ("0-9", "A-F"), as written by `hex`;
+	- less than 4 characters left from `i` makes `string.byte` return nil, and the call errors
+	  (comparison of nil with a number);
+	- a character that is not a hex digit gives a meaningless number.
+	
+	@returns: number
+	the number written by the 4 hexadecimal characters.
+]]
 @native
 export function hex4(s: string,i: number) : number
 	const a,b,c,d = string.byte(s,i,i + 3)
 	return ((hexDigit(a) * 16 + hexDigit(b)) * 16 + hexDigit(c)) * 16 + hexDigit(d)
 end
 
+-- TODO: finish kindOf for others supported type
 @native
 export function kindOf(value: any) : TypeHelper.BitstreamTypeNames
 	local t = type(value)
@@ -305,6 +350,24 @@ export function kindOf(value: any) : TypeHelper.BitstreamTypeNames
 	error("Could not find a valid type for "..t)
 end
 
+--[[
+	Returns the content of a buffer as a string of hexadecimal bytes separated by a space.
+	Debug helper: it prints what `encode` wrote, byte by byte.
+
+	dump(buffer containing {10, 15})  -> "0A 0F"
+	dump(buffer containing {0, 255})  -> "00 FF"
+	dump(buffer.create(0))            -> ""   (an empty buffer gives an empty string)
+
+	Each byte is written as 2 uppercase digits (so it is the same format as `hex`, but on 8 bits),
+	in the order of the buffer: the first byte (offset 0) comes first.
+
+	It reads the whole buffer with `buffer.readu8`, so it never errors on a valid buffer, whatever its content.
+	It allocates one string per byte: use it to inspect a result, not in a hot path.
+	For a large buffer, the output is as long as 3 times its size.
+	
+	@returns: string
+	the hexadecimal representation of the buffer.
+]]
 @native
 export function dump(b: buffer) : string
 	const bytes: {string} = {}
@@ -314,6 +377,29 @@ export function dump(b: buffer) : string
 	return table.concat(bytes," ")
 end
 
+--[[
+	Compares two values recursively. Test helper: checks that `decode(encode(x))` gives back `x`.
+
+	deepEqual(1,1)                    -> true
+	deepEqual({1,{2,3}},{1,{2,3}})    -> true
+	deepEqual({1,{2,3}},{1,{2,4}})    -> false
+	deepEqual({1,2},{1,2,3})          -> false   (different lengths)
+	deepEqual(1,"1")                  -> false   (no coercion)
+
+	- Two values that are not both tables are compared with `==`.
+	- Two tables are equal when they have the same length (`#`) and their elements, from 1 to `#`, are equal
+	  (recursively). Tables are compared by content, never by reference.
+
+	LIMITATION: only the array part is compared. The keys that are not 1..#t are ignored, so two structs
+	(dictionaries) always look equal: deepEqual({Health = 1},{Health = 2}) -> true, because #a == #b == 0.
+	Use it for arrays only.
+
+	Other limits:
+	- `NaN` is never equal to itself (`NaN == NaN` is false).
+	- A table that contains itself makes it recurse forever.
+	
+	@returns: boolean
+]]
 export function deepEqual(a: any,b: any) : boolean
 	if type(a) ~= "table" or type(b) ~= "table" then return a == b end;
 	if(#a ~= #b) then return false end;

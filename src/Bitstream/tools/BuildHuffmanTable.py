@@ -3,9 +3,9 @@
 Build and validate the static Huffman table used by StructureCodec.luau.
 
 Usage:
-    python build_huffman_table.py          Show code lengths and compression examples.
-    python build_huffman_table.py --luau   Print Luau constants ready to paste.
-    python build_huffman_table.py --test   Run randomized codec round-trip tests.
+    python BuildHuffmanTable.py          Show code lengths and compression examples.
+    python BuildHuffmanTable.py --luau   Print Luau constants ready to paste.
+    python BuildHuffmanTable.py --test   Run randomized codec round-trip tests.
 
 WEIGHTS are estimated symbol frequencies for a representative structure.
 Tune them using real-world data when possible.
@@ -55,20 +55,21 @@ NumberSequence NumberSequenceF16 NumberSequenceF24 NumberSequenceF64
 Instance Array Struct Region3int16
 """.split()
 
-assert len(TYPE_NAMES) == 79, "TYPE_NAMES must match the Luau enumeration (0x00–0x4E)."
+assert len(TYPE_NAMES) == 79, "TYPE_NAMES must match the Luau enumeration (0x00–0x4F)."
 
 # ---------------------------------------------------------------------------
 # 2. Special symbols and frequency weights
 # ---------------------------------------------------------------------------
-# Symbol IDs:
+# Symbol IDs must match StructureCodec.luau exactly:
 #   1: PTR, 2: SEP, 3: END, 4: COLON
-#   5–14: digits 0–9, 15: ESC, 16+: type symbols
+#   5–14: digits 0–9, 15: ESC, 16: STRUCT, 17: KEY
+#   18+: Bitstream type symbols
 PTR, SEP, END, COLON = 1, 2, 3, 4
 DIGIT_ZERO = 5
-ESC = 15
-FIRST_TYPE = 16
+ESC, STRUCT, KEY = 15, 16, 17
+FIRST_TYPE = 18
 
-SYMBOL_COUNT = 15 + len(TYPE_NAMES)
+SYMBOL_COUNT = 17 + len(TYPE_NAMES)
 MAX_SYMBOL_ID = SYMBOL_COUNT
 TYPE_ID = {name: FIRST_TYPE + index for index, name in enumerate(TYPE_NAMES)}
 
@@ -78,6 +79,8 @@ SPECIAL_WEIGHTS = {
     END: 50,
     COLON: 15,
     ESC: 2,
+    STRUCT: 12,
+    KEY: 8,
 }
 
 DIGIT_WEIGHTS = (4, 5, 8, 8, 6, 3, 4, 2, 4, 2)
@@ -264,35 +267,30 @@ def to_address(index: int) -> str:
 
 
 def _parse_structure_operations(structure: str) -> list[Symbol | str]:
-    """Turn the readable structure string into codec operations.
+    """Convert array and struct records into Huffman operations.
 
-    A structure string is split into records using '|'. Each record contains
-    an address, '=', and comma-separated tokens. Known type names become
-    integer symbol IDs. Pointers become the PTR symbol. Counts such as U8:3
-    become a type symbol followed by COLON and digit symbols.
+    Record syntax follows Resolver.heapToStructure():
+        0A00=U8,@1A01
+        1A01&=Health=U8,Name=String
 
-    Unknown token names are preserved using ESC followed by the original text.
-    This is what allows the format to carry tokens that are not in TYPE_NAMES.
+    A struct record has an '&' marker after its address. Each struct field is
+    encoded as KEY followed by its raw UTF-8 field name, then by the field
+    value token. Field names are deliberately not Huffman-compressed, matching
+    StructureCodec.luau.
 
-    Args:
-        structure: Human-readable structure description.
-
-    Returns:
-        A list containing integer symbol IDs and strings that must be escaped.
-
-    Raises:
-        ValueError: If a record/address/pointer is invalid or an escaped token
-            is longer than 255 UTF-8 bytes."""
+    Known types and count patterns use their Huffman symbols. Unknown tokens
+    use ESC and preserve their original UTF-8 text.
+    """
     operations: list[Symbol | str] = []
     pointer_count = 0
     record_index = 0
 
     for record in re.findall(r"[^|]+", structure):
-        match = re.match(r"^([0-9A-Fa-f]+)=(.*)$", record)
+        match = re.match(r"^([0-9A-Fa-f]+)(&?)=(.*)$", record)
         if not match:
             raise ValueError(f"Invalid record: {record!r}")
 
-        address, payload = match.groups()
+        address, marker, payload = match.groups()
         expected_address = to_address(record_index)
         if address.upper() != expected_address:
             raise ValueError(
@@ -303,19 +301,36 @@ def _parse_structure_operations(structure: str) -> list[Symbol | str]:
         if record_index > 0:
             operations.append(SEP)
 
+        is_struct = marker == "&"
+        if is_struct:
+            operations.append(STRUCT)
+
         for token in re.findall(r"[^,]+", payload):
-            if token.startswith("@"):
+            content = token
+
+            if is_struct:
+                field_match = re.fullmatch(r"([A-Za-z0-9_]+)=(.+)", token)
+                if not field_match:
+                    raise ValueError(f"Invalid struct field: {token!r}")
+
+                key, content = field_match.groups()
+                if len(key.encode("utf-8")) > 255:
+                    raise ValueError(f"Struct key exceeds the 255-byte limit: {key!r}")
+
+                operations.extend((KEY, key))
+
+            if content.startswith("@"):
                 pointer_count += 1
                 expected_pointer = to_address(pointer_count)
-                if token[1:].upper() != expected_pointer:
+                if content[1:].upper() != expected_pointer:
                     raise ValueError(
-                        f"Non-canonical pointer {token!r}; "
+                        f"Non-canonical pointer {content!r}; "
                         f"expected @{expected_pointer}."
                     )
                 operations.append(PTR)
                 continue
 
-            name, separator, count = token.partition(":")
+            name, separator, count = content.partition(":")
             type_symbol = TYPE_ID.get(name)
 
             if type_symbol is not None and (
@@ -327,11 +342,10 @@ def _parse_structure_operations(structure: str) -> list[Symbol | str]:
                     operations.extend(DIGIT_ZERO + int(char) for char in count)
                 continue
 
-            if len(token.encode("utf-8")) > 255:
-                raise ValueError(f"Escaped token exceeds the 255-byte limit: {token!r}")
+            if len(content.encode("utf-8")) > 255:
+                raise ValueError(f"Escaped token exceeds the 255-byte limit: {content!r}")
 
-            operations.append(ESC)
-            operations.append(token)
+            operations.extend((ESC, content))
 
         record_index += 1
 
@@ -399,36 +413,38 @@ def optimize_path(structure: str) -> EncodedData:
 # 5. Decoder: compressed bytes -> readable structure
 # ---------------------------------------------------------------------------
 def unoptimize_path(data: EncodedData) -> str:
-    """Decode compressed bytes back into a readable structure string.
+    """Decode compressed bytes into array and struct structure records.
 
-    This is the reverse operation of optimize_path(). The decoder reads bits
-    into an accumulator, uses the prebuilt DECODE_TABLE to identify the next
-    Huffman symbol, and rebuilds records and tokens.
-
-    Special symbols have extra behavior:
-      - PTR creates the next canonical pointer address.
-      - COLON means that following digit symbols form a count.
-      - ESC means the next 8 bits contain a text length, followed by that many
-        UTF-8 bytes.
-      - SEP finishes the current record; END finishes the final record.
-
-    Args:
-        data: Compressed bytes produced by optimize_path().
-
-    Returns:
-        The reconstructed readable structure string."""
+    STRUCT marks the current record as a struct. KEY reads the following raw
+    field name. Both KEY names and ESC tokens use the same length-prefixed raw
+    UTF-8 representation as StructureCodec.luau.
+    """
     accumulator = 0
     buffered_bits = 0
     position = 0
 
     def refill(bit_count: int) -> None:
         nonlocal accumulator, buffered_bits, position
-
         while buffered_bits < bit_count:
             next_byte = data[position] if position < len(data) else 0
             accumulator |= next_byte << buffered_bits
             position += 1
             buffered_bits += 8
+
+    def read_raw() -> str:
+        nonlocal accumulator, buffered_bits
+        refill(8)
+        raw_length = accumulator & 0xFF
+        accumulator >>= 8
+        buffered_bits -= 8
+
+        raw = bytearray()
+        for _ in range(raw_length):
+            refill(8)
+            raw.append(accumulator & 0xFF)
+            accumulator >>= 8
+            buffered_bits -= 8
+        return raw.decode("utf-8")
 
     records: list[str] = []
     tokens: list[str] = []
@@ -436,12 +452,21 @@ def unoptimize_path(data: EncodedData) -> str:
     pointer_count = 0
     reading_count = False
     count_digits = ""
+    is_struct = False
+    pending_key: str | None = None
+
+    def push(token: str) -> None:
+        nonlocal pending_key
+        if pending_key is not None:
+            tokens.append(f"{pending_key}={token}")
+            pending_key = None
+        else:
+            tokens.append(token)
 
     while True:
         refill(MAX_CODE_LENGTH)
         symbol = DECODE_TABLE[accumulator & (DECODE_TABLE_SIZE - 1)]
         code_length = CODE_LENGTHS[symbol - 1]
-
         accumulator >>= code_length
         buffered_bits -= code_length
 
@@ -452,12 +477,14 @@ def unoptimize_path(data: EncodedData) -> str:
             continue
 
         if reading_count:
+            if not tokens:
+                raise ValueError("Count pattern has no preceding token.")
             tokens[-1] += ":" + count_digits
             reading_count = False
 
         if symbol == PTR:
             pointer_count += 1
-            tokens.append("@" + to_address(pointer_count))
+            push("@" + to_address(pointer_count))
 
         elif symbol == COLON:
             if not tokens:
@@ -465,31 +492,37 @@ def unoptimize_path(data: EncodedData) -> str:
             reading_count = True
             count_digits = ""
 
+        elif symbol == STRUCT:
+            if is_struct:
+                raise ValueError("Nested STRUCT marker inside a record.")
+            is_struct = True
+
+        elif symbol == KEY:
+            if not is_struct:
+                raise ValueError("KEY symbol encountered outside a struct record.")
+            if pending_key is not None:
+                raise ValueError("A struct key was not followed by a value.")
+            pending_key = read_raw()
+
         elif symbol == ESC:
-            refill(8)
-            token_length = accumulator & 0xFF
-            accumulator >>= 8
-            buffered_bits -= 8
-
-            raw_token = bytearray()
-            for _ in range(token_length):
-                refill(8)
-                raw_token.append(accumulator & 0xFF)
-                accumulator >>= 8
-                buffered_bits -= 8
-
-            tokens.append(raw_token.decode("utf-8"))
+            push(read_raw())
 
         elif symbol in (SEP, END):
-            records.append(f"{to_address(record_index)}={','.join(tokens)}")
+            if pending_key is not None:
+                raise ValueError("Struct key was not followed by a value.")
+            marker = "&" if is_struct else ""
+            records.append(
+                f"{to_address(record_index)}{marker}={','.join(tokens)}"
+            )
             record_index += 1
             tokens = []
+            is_struct = False
 
             if symbol == END:
                 break
 
         else:
-            tokens.append(TYPE_NAMES[symbol - FIRST_TYPE])
+            push(TYPE_NAMES[symbol - FIRST_TYPE])
 
     return "|".join(records)
 
@@ -510,11 +543,11 @@ def print_luau_constants() -> None:
     print("}\n")
 
     print("const CODE_LENGTHS: {number} = {")
-    print("\t-- PTR, SEP, END, COLON, digits 0–9, ESC")
-    print("\t" + ", ".join(map(str, CODE_LENGTHS[:15])) + ",")
+    print("\t-- PTR, SEP, END, COLON, digits 0–9, ESC, STRUCT, KEY")
+    print("\t" + ", ".join(map(str, CODE_LENGTHS[:17])) + ",")
     print("\t-- Type symbols")
 
-    type_lengths = CODE_LENGTHS[15:]
+    type_lengths = CODE_LENGTHS[17:]
     for start in range(0, len(type_lengths), 10):
         chunk = type_lengths[start : start + 10]
         first_name = TYPE_NAMES[start]
@@ -570,6 +603,14 @@ def print_statistics() -> None:
             "1A01=Vector3,Color3,Enum,U8:3,F32:16"
         ),
         "Flat structure": "0A00=U8,U8,U8,U16,F32,String",
+        "Root struct": "0A00&=Health=U8,Name=String",
+        "Nested structs": (
+            "0A00&=Stats=@1A01|1A01&=Attack=U8,Defense=U8"
+        ),
+        "Struct and array": (
+            "0A00&=Items=@1A01|1A01=@1A02,@1A03|"
+            "1A02&=Id=U16,Name=String|1A03&=Id=U16,Name=String"
+        ),
     }
 
     print()
@@ -587,10 +628,54 @@ def print_statistics() -> None:
         )
 
 
+STRUCT_TEST_CASES = [
+    # A root struct with primitive fields.
+    "0A00&=Health=U8,Name=String",
+    # A root array containing a struct record.
+    "0A00=@1A01|1A01&=Health=U8,Name=String",
+    # A struct containing a nested array.
+    "0A00&=Items=@1A01|1A01=U16,U16,U16",
+    # A struct containing a nested struct.
+    "0A00&=Stats=@1A01|1A01&=Attack=U8,Defense=U8",
+    # Multiple nested struct records.
+    "0A00&=Child=@1A01,Health=U8|1A01&=Level=@1A02,Name=String|1A02&=Score=U16",
+    # An array containing multiple structs.
+    "0A00=@1A01|1A01=@1A02,@1A03|1A02&=Id=U16,Name=String|1A03&=Id=U16,Name=String",
+    # A struct containing an array of structs.
+    "0A00&=Items=@1A01|1A01=@1A02,@1A03|1A02&=Id=U16,Name=String|1A03&=Id=U16,Name=String",
+    # Mixed arrays and structs.
+    "0A00&=Items=@1A01,Stats=@1A02|1A01=@1A03,U8|1A02&=Attack=U8,Defense=U8|1A03&=Id=U16,Name=String",
+    # Deeply nested structs (the codec supports records independently of Resolver iteration limits).
+    "0A00&=A=@1A01|1A01&=B=@1A02|1A02&=C=U8",
+    # Count patterns on struct fields.
+    "0A00&=Values=U8:3,Name=String",
+    # Unknown field value token, encoded through ESC.
+    "0A00&=Custom=UnknownType",
+    # An empty struct.
+    "0A00&=",
+    # Field names are raw UTF-8 bytes; the resolver currently restricts them to ASCII word characters.
+    "0A00&=Field_01=U8,AnotherField=BulkString",
+]
+
+
+def test_structures() -> None:
+    """Verify struct markers, raw field keys, nested records, and count patterns."""
+    for structure in STRUCT_TEST_CASES:
+        decoded = unoptimize_path(optimize_path(structure))
+        assert decoded == structure, (
+            f"Struct round-trip mismatch:\n"
+            f"Original: {structure}\n"
+            f"Decoded:  {decoded}"
+        )
+
+    print(f"PASS: {len(STRUCT_TEST_CASES)} struct structures round-tripped successfully.")
+
+
 def run_randomized_tests(iterations: int = 5_000, seed: int = 7) -> None:
     """Generate many valid structure strings and test encode/decode symmetry.
 
-    Each generated structure contains a random number of records and tokens.
+    Randomly generated cases cover array records. Struct-specific cases are
+    covered by test_structures(), including raw field keys and nested records.
     Tokens can be known types, unknown text (handled by ESC), or pointers.
     The test compresses each structure and immediately decompresses it.
     The decoded text must match the original text exactly.
@@ -602,6 +687,7 @@ def run_randomized_tests(iterations: int = 5_000, seed: int = 7) -> None:
 
     Raises:
         AssertionError: If one structure does not survive the round-trip."""
+    test_structures()
     rng = random.Random(seed)
 
     for _ in range(iterations):
@@ -636,8 +722,9 @@ def run_randomized_tests(iterations: int = 5_000, seed: int = 7) -> None:
             f"Decoded:  {decoded}"
         )
 
-    print(f"PASS: {iterations:,} randomized structures round-tripped successfully.")
-    print("      Covered known types, array counts, and unknown ESC tokens.")
+    print(f"PASS: {iterations:,} randomized array structures round-tripped successfully.")
+    print("      Covered known types, array counts, pointers, and unknown ESC tokens.")
+    print("      Struct-specific cases were tested separately above.")
 
 
 def parse_arguments() -> argparse.Namespace:
