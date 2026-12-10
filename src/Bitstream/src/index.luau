@@ -261,7 +261,7 @@ function decode(structure : string,data : buffer) : {[any] : any}
 					const info = resolveType(slot.Type)
 					const count = slot.Count
 					if count then
-					-- count pattern on a field: a table of `count` values
+						-- count pattern on a field: a table of `count` values
 						const list : {any} = table.create(count)
 						for k = 1,count do
 							list[k],offset = info.read(data,offset,info.length)
@@ -287,7 +287,7 @@ function decode(structure : string,data : buffer) : {[any] : any}
 					const info = resolveType(slot.Type)
 					const count = slot.Count
 					if count then
-					-- count pattern in an array: `count` consecutive values
+						-- count pattern in an array: `count` consecutive values
 						for _ = 1,count do
 							values[index],offset = info.read(data,offset,info.length)
 							index += 1

@@ -158,7 +158,7 @@ end
 ]]
 export function bitstreamTypesToLiteralTypes(typeName : string) : string
 	if const rbxlType = ROBLOX_TYPES[typeName] then
-	return rbxlType
+		return rbxlType
 	end
 	const symbol = string.sub(typeName,1,1)
 	const isOnly3Letters = (#typeName == 3)

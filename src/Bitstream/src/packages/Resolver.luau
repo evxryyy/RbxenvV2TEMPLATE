@@ -58,7 +58,7 @@ const ROOT_ADDRESS,BASE_ADDRESS = Addresses.ROOT_ADDRESS,Addresses.BASE_ADDRESS
 const function getPrefixPart(valueType : string) : string
 	for i = 1, #VALID_PREFIXES do
 		const prefix = VALID_PREFIXES[i]
-		if(string.sub(valueType,1,#prefix) == prefix) then return prefix end
+		if string.sub(valueType,1,#prefix) == prefix then return prefix end
 	end
 	return ""
 end
@@ -71,7 +71,7 @@ const function getTechnicalPart(valueType : string) : string
 	for i = 1, #VALID_PREFIXES do
 		const prefix = VALID_PREFIXES[i]
 		const prefixLength = #prefix
-		if(#valueType > prefixLength and string.sub(valueType,1,prefixLength) == prefix) then
+		if #valueType > prefixLength and string.sub(valueType,1,prefixLength) == prefix then
 			return string.sub(valueType,prefixLength + 1)
 		end
 	end
@@ -104,15 +104,15 @@ end
 	child : unknown,
 	key : string?
 )
-	if(type(child) == "table") then
+	if type(child) == "table" then
 		const tableType = child :: TypeHelper.BitstreamTableType
-		if(tableType.Type == "Array" or tableType.Type == "Struct") then
+		if tableType.Type == "Array" or tableType.Type == "Struct" then
 			table.insert(queue,child :: TypeHelper.Array | TypeHelper.Struct)
 			table.insert(slots,{Pointer = #queue - 1,Key = key})
 		else
 			const typeName,count = catchCountPattern(tableType.Type)
 			local descriptor : any = child
-			if(count) then
+			if count then
 				descriptor = table.clone(child :: any)
 				descriptor.Type = typeName
 			end
@@ -181,7 +181,7 @@ const heapCache = setmetatable({} :: {[any]: ArrayHeap},{__mode = "k"})
 ]]
 @native const function getHeap(descriptor : TypeHelper.Array | TypeHelper.Struct) : ArrayHeap
 	local heap = heapCache[descriptor]
-	if(heap == nil) then
+	if heap == nil then
 		heap = compileHeap(descriptor)
 		heapCache[descriptor] = heap
 	end
@@ -259,7 +259,7 @@ end
 					const typeName = slot.Type :: TypeHelper.BitstreamTypeNames
 					const count = slot.Count
 					if count then
-					-- a count pattern on a field: the field holds a table of `count` values
+						-- a count pattern on a field: the field holds a table of `count` values
 						assert(type(value) == "table",`The field "{key}" expects a table of {count} values`)
 						for i = 1,count do
 							callback(typeName,value[i])

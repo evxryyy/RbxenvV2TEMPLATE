@@ -100,7 +100,7 @@ do
 		code = bit32.lshift(code,length - previousLength)
 		local reversed = 0
 		for bit = 0,length - 1 do
-			if(bit32.band(bit32.rshift(code,bit),1) == 1) then
+			if bit32.band(bit32.rshift(code,bit),1) == 1 then
 				reversed = bit32.bor(reversed,bit32.lshift(1,length - 1 - bit))
 			end
 		end
@@ -260,7 +260,7 @@ function StructureCodec.unoptimizePath(compressed : string) : string
 
 	-- 8 bits, whatever the position (missing bytes read as zeros)
 	const function readByte() : number
-		while(accBits < 8) do
+		while accBits < 8 do
 			acc = bit32.bor(acc,bit32.lshift(string.byte(compressed,bytePos) or 0,accBits))
 			bytePos += 1
 			accBits += 8
@@ -284,7 +284,7 @@ function StructureCodec.unoptimizePath(compressed : string) : string
 	-- adds a token to the current record, with the key of the field in front of it for a struct
 	const function push(text : string)
 		const key = pendingKey
-		if(key) then
+		if key then
 			tokens[#tokens + 1] = `{key}={text}`
 			pendingKey = nil
 		else
@@ -293,13 +293,13 @@ function StructureCodec.unoptimizePath(compressed : string) : string
 	end
 
 	while true do
-	-- keep at least MAX_LENGTH bits in the accumulator (missing bytes read as zeros)
-		while(accBits < MAX_LENGTH) do
+	    -- keep at least MAX_LENGTH bits in the accumulator (missing bytes read as zeros)
+		while accBits < MAX_LENGTH do
 			acc = bit32.bor(acc,bit32.lshift(string.byte(compressed,bytePos) or 0,accBits))
 			bytePos += 1
 			accBits += 8
 		end
-		if(bytePos > length + 3) then
+		if bytePos > length + 3 then
 			error("Corrupted structure: the end symbol was not found")
 		end
 
@@ -308,35 +308,35 @@ function StructureCodec.unoptimizePath(compressed : string) : string
 		acc = bit32.rshift(acc,codeLength)
 		accBits -= codeLength
 
-		if(symbol >= DIGIT0 and symbol < DIGIT0 + 10) then
+		if symbol >= DIGIT0 and symbol < DIGIT0 + 10 then
 			assert(counting,"Corrupted structure: a digit outside of a count pattern")
 			countText ..= tostring(symbol - DIGIT0)
 			continue
 		end
-		if(counting) then
+		if counting then
 			tokens[#tokens] ..= ":" .. countText
 			counting = false
 		end
 
-		if(symbol == PTR) then
+		if symbol == PTR then
 			pointerCount += 1
 			push("@" .. Addresses.toAddress(pointerCount))
-		elseif(symbol == COLON) then
+		elseif symbol == COLON then
 			counting = true
 			countText = ""
-		elseif(symbol == STRUCT) then
+		elseif symbol == STRUCT then
 			isStruct = true
-		elseif(symbol == KEY) then
+		elseif symbol == KEY then
 			pendingKey = readRaw()
-		elseif(symbol == ESC) then
+		elseif symbol == ESC then
 			push(readRaw())
-		elseif(symbol == SEP or symbol == END) then
+		elseif symbol == SEP or symbol == END then
 			table.insert(records,Addresses.toAddress(recordIndex) .. (if isStruct then "&" else "") .. "=" .. table.concat(tokens,","))
 			recordIndex += 1
 			tokens = {}
 			isStruct = false
 			pendingKey = nil
-			if(symbol == END) then break end
+			if symbol == END then break end
 		else
 			push(TYPE_NAMES[symbol - FIRST_TYPE + 1])
 		end
