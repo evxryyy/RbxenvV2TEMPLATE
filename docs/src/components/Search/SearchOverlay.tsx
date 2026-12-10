@@ -27,29 +27,36 @@ export default function SearchOverlay() {
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [isOpen, clearQuery]);
 
+    useEffect(() => {
+        if(isOpen) document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = "unset"
+        };
+    },[isOpen])
+
     if(!isOpen) return null;
 
     return (
         <div
             id="searchBarHeader"
-            className={`absolute w-full md:w-8/12 h-full md:w-10/12 md:h-10/12 z-50 md:fixed ${styles.overlayEnter}`}>
-            <div className={"w-full h-full bg-zinc-900 md:bg-zinc-900/80 flex flex-col items-center px-3  overflow-auto rounded-lg"}>
-                <div className={"w-full bg-zinc-800/80 flex flex-row items-center py-2 justify-center md:justify-start rounded-lg"}>
+            className={`fixed w-full md:w-8/12 h-full md:w-10/12 md:h-10/12 z-50 ${styles.overlayEnter}`}>
+            <div className={"w-full h-full md:border md:border-sky-800 md:shadow-[0_0_50px_-12px_rgba(99,102,241,0.4)] bg-zinc-900 md:bg-zinc-900/50 flex flex-col items-center px-3 py-3 overflow-auo rounded-lg"}>
+                <div className={"w-full bg-zinc-900 md:bg-zinc-900/50 flex flex-row items-center py-2 justify-center md:justify-start rounded-lg"}>
                     <p
                         id="searchBarHeaderLabel"
-                        className={"ml-2 font-sans leading-relaxed text-sm"}>
+                        className={"ml-2 font-sans leading-relaxed text-sm "}>
                         {results.length} Corresponding pages for: {query}
                     </p>
                     <X
                         onClick={clearQuery}
                         aria-label="Close search"
-                        className={"ml-auto mr-2 rounded-lg bg-red-400 md:bg-transparent transition-all duration-150 md:hover:bg-red-400 cursor-pointer"}
+                        className={"ml-auto mr-2 rounded-lg  md:bg-transparent transition-all duration-150 cursor-pointer"}
                     />
                 </div>
 
                 <div className={"w-full flex flex-col pb-4"}>
                     {results.length == 0 ? (
-                        <p className={"mt-4 ml-2 font-sans leading-relaxed text-sm text-gray-600"}>
+                        <p className={"mt-4 ml-2 font-sans leading-relaxed text-sm "}>
                             No pages found.
                         </p>
                     ) : (
