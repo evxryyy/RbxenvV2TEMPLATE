@@ -18,7 +18,7 @@ const ROBLOX_TYPES = {
 -- Fixed numbers (used for big-endian manual packing etc..)
 const fNaN = 0x7E00 -- 32_256 (used for NaN in float16)
 const fInfinity = 0x7C00 -- 31_744 (used for infinity in float16)
-const fSubNormal = 0x3FF -- 1023 (used for subnormals in float16)
+const fSubNormal = 0x03FF -- 1023 (used for subnormals in float16)
 const f31bit = 0x1F -- 31 (used for 31 bit fixed numbers)
 const f15bit = 0xF -- 15 (used for 15 bit fixed numbers)
 const f10bit = 0x0A -- 10 (used for the exponent in f16)
@@ -26,7 +26,12 @@ const f24_exp_bits = 5 -- 5 (used for 24 bit fp fixed numbers)
 const f24_mant_bits = 18 -- 18 (used for 24 bit fp fixed numbers)
 
 --[[
-
+	Represents a floats to its unsigned int32 equivalent.
+	equivalent to bit-casting in C/C++
+	
+	floatToBits(3.14) --> 1078523331
+	
+	@return : number
 ]]
 @native
 export function floatToBits(n) : number
@@ -34,7 +39,11 @@ export function floatToBits(n) : number
 end
 
 --[[
-
+	Represents the opposite effect of floatToBits()
+	
+	bitsToFloat(1078523331) --> 3.14
+	
+	@return : number
 ]]
 @native
 export function bitsToFloat(bits) : number
@@ -42,7 +51,15 @@ export function bitsToFloat(bits) : number
 end
 
 --[[
-
+	Transform a basic [axis: Vector3,angle: number], mostly returned by CFrame:ToAxisAngle()
+	and convert it to a full quaternion.
+	
+	example: 
+		const axis,number = workspace.Baseplate.CFrame:ToAxisAngle()
+		print(Extensions.axisAngleToQuaterion(axis,number)) -- {x =  0,y = 0 z = 0 w = 1}
+		
+	@returns : {x : number, y : number, z : number, w : number}
+	The converted quaternion.
 ]]
 @native
 export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper.Quaternion
@@ -58,7 +75,18 @@ export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper
 end
 
 --[[
+	From the position and the converted quaternion from axisAngleToQuaterion()
+	It convert it back to a CFrame.
+	
+	example:
+		const axis,number = workspace.Baseplate.CFrame:ToAxisAngle()
+		const quat = Extensions.axisAngleToQuaterion(axis,number)
 
+		print(Extensions.quaternionToCFrame(workspace.Baseplate.Position,quat)) -- 0, -8, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1 
+		-- Exactly the same as workspace.Baseplate.CFrame
+		
+	@return : CFrame
+	The CFrame made from the position and the quaternion.
 ]]
 @native
 export function quaternionToCFrame(pos : Vector3,quaternion : TypeHelper.Quaternion) : CFrame
@@ -82,7 +110,19 @@ export function quaternionToCFrame(pos : Vector3,quaternion : TypeHelper.Quatern
 end
 
 --[[
-
+	Encode a 16-bit floating point number from a default 32-bit foat
+	FP/16 / Half-precision floating-point format (1-5-10).
+	
+	NaN/Inf are supported and directly returned as NaN or huge
+	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
+	
+	example: 
+		const uint = Extensions.toFloat16(3.14) 
+		-- only the uint16 is needed, (uint = 16_968),(sign = 0),(mantissa = 584),(exponent = 16)
+		buffer.writeu16(b,offset,uint)
+		
+	@returns : number
+	the decoded 16-bit float
 ]]
 @native
 export function toFloat16(value : number) : (number,number,number,number)
@@ -94,7 +134,7 @@ export function toFloat16(value : number) : (number,number,number,number)
 	elseif (value == 0) then return 0,sign,0,0;
 	elseif (value < (2 ^ -14)) then
 		mantissa = math.floor(value * (2 ^ 24) + 0.5)
-		if(exponent >= 1024) then exponent = 1; mantissa = 0 end;
+		if(mantissa >= 1024) then exponent = 1; mantissa = 0 end;
 	else
 		const e = math.floor(math.log(value) / math.log(2))
 		mantissa = math.floor((((value / 2 ^ e)) - 1) * 1024 + 0.5)
@@ -107,7 +147,21 @@ export function toFloat16(value : number) : (number,number,number,number)
 end
 
 --[[
-
+	Decode a 16-bit floating point number from a buffer at a given offset.
+	FP16 / Half-precision floating-point format (1-5-10).
+	
+	NaN/Inf are supported and directly returned as NaN or huge
+	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
+	
+	example: 
+		const uint = Extensions.toFloat16(3.14) 
+		-- only the uint16 is needed, (uint = 16_968),(sign = 0),(mantissa = 584),(exponent = 16)
+		buffer.writeu16(b,offset,uint)
+		
+		print(Extensions.decodeF16(b,offset)) --> 3.140625
+		
+	@returns : number
+	the decoded 16-bit float
 ]]
 @native
 export function decodeF16(buff : buffer,offset : number) : number
@@ -118,7 +172,7 @@ export function decodeF16(buff : buffer,offset : number) : number
 	if(exponent == 0) then
 		if(mantissa == 0) then return if(sign == 0) then 0 else -0;
 		else
-			const value = mantissa * 2 ^ 24;
+			const value = mantissa * (2 ^ -24);
 			return if(sign == 0) then value else -value;
 		end
 	elseif(exponent == 31) then
@@ -171,7 +225,18 @@ export function bitstreamTypesToLiteralTypes(typeName : string) : string
 end
 
 --[[
+	Encode a 32-bit float into a encoded 24-bit float using the 1-8-15 format
+	NaN or Inf/-Inf is handled as 8_388_607 (Maximum, decoded ouput will be : 65_535.875 or negative -65_535.875)
+	
+	```luau
+	const list = {10.124,11.255,11.365,1.234,0/0,math.huge} -- (two last marked as NaN/Inf for testing)
 
+	for n in list do 
+		print(Extensions.encodeF24(list[n]))
+	end
+	```
+	
+	@returns : number -- 24-bit float
 ]]
 @native
 export function encodeF24(float : number) : number
@@ -181,7 +246,7 @@ export function encodeF24(float : number) : number
 	elseif (float == 0) then return 0;
 	end
 	const bits = floatToBits(float)
-	const exponent32 = bit32.extract(bits,23,0)
+	const exponent32 = bit32.extract(bits,23,8)
 	const mantissa32 = bit32.extract(bits,0,23)
 	local exponent = exponent32 - 127 + 16
 	local mantissa = 0
@@ -200,7 +265,25 @@ export function encodeF24(float : number) : number
 end
 
 --[[
+	Decode a 24-bit float from the encoded 24-bit float.
+	We use 1-8-15 format for the 24-bit float close enough to the default 32-bit float format.
+	
+	```luau
+	const list = {10.124,11.255,11.365,1.234}
 
+	for n in list do 
+		print(Extensions.decodeF24(Extensions.encodeF24(list[n]))) 
+	end
+	
+	-- Results:
+	  [1]: 10.123992919921875
+	  [2]: 11.2550048828125
+	  [3]: 11.364990234375
+	  [4]: 1.2340011596679688
+	```
+	
+	@returns : number
+	the decoded 24-bit float.
 ]]
 @native
 export function decodeF24(b24: number) : number
@@ -218,7 +301,22 @@ export function decodeF24(b24: number) : number
 end
 
 --[[
+	Encode a 8-bit float from the original 32bit-float
+	This encode format refer to the E4M3 (exponent 4-bit, mantissa 3-bit) and as usual 1 for the sign.
+	NaN or Inf/-Inf is handled between 127 if the sign is 0, 255 if the sign is 1.
+	
+	```luau
+	const list = {10.124,11.255,0.365,1.234}
 
+	for n in list do 
+		print((Extensions.encodeF8(list[n]))) 
+	end
+	
+	-- Results are : 82,83,44,58
+	```
+	
+	@returns : number
+	the encoded 8-bit float.
 ]]
 @native
 export function encodeF8(float: number) : number
@@ -243,8 +341,26 @@ export function encodeF8(float: number) : number
 end
 
 --[[
+	Decode a 8-bit float from the input.
+	the format that encoded the number should refer to the E4M3 (exponent 4-bit, mantissa 3-bit) and as usual 1 for the sign.
 
+
+	```luau
+		const list = {10.124,11.255,0.365,1.234}
+
+		for n in list do
+			print(
+				Extensions.decodeF8(Extensions.encodeF8(list[n]))
+			)
+		end
+
+		-- Results are : 10,11,0.375,1.25
+	```
+	
+	@returns : number
+	the decoded 8-bit float.
 ]]
+
 @native
 export function decodeF8(b8: number) : number
 	const sign = bit32.rshift(b8,7)
