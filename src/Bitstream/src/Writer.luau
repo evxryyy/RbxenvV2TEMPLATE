@@ -14,8 +14,8 @@ export type Writer = {
 	buffer: buffer,
 	size: number,
 	offset: number,
-	autoAllocation: boolean?,
-	enabledSafeMode: boolean?
+	autoAllocation: boolean,
+	enabledSafeMode: boolean
 }
 
 type Configuration = {
@@ -67,11 +67,13 @@ end
 export function init(config : Configuration) : Writer
 	config.size = (config.size :: number > BUFFER_MAX_SIZE or config.size :: number <= 0) and 0 or config.size :: number
 	config.autoAllocation = (config.autoAllocation == nil) and true or config.autoAllocation
+	config.enabledSafeMode = (config.enabledSafeMode == nil) and true or config.enabledSafeMode
 	return {
 		buffer = buffer.create(config.size),
 		size = config.size,
 		offset = 0,
-		autoAllocation = config.autoAllocation,
+		autoAllocation = config.autoAllocation :: boolean,
+		enabledSafeMode = config.enabledSafeMode :: boolean
 	}
 end
 
