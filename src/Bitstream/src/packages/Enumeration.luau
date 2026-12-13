@@ -1,5 +1,4 @@
 --!strict
-
 const TypeHelper = require("./TypeHelper")
 
 type ValidSignedIntegerBits = TypeHelper.ValidSignedIntegerBits
@@ -15,7 +14,6 @@ type Float<T> = TypeHelper.Float<T>
 type String<T> = TypeHelper.String<T>
 type RotationCurveKey<T> = TypeHelper.RotationCurveKey<T>
 type FloatCurveKey<T> = TypeHelper.FloatCurveKey<T>
-type ColorSequence<T> = TypeHelper.ColorSequence<T>
 type NumberSequence<T> = TypeHelper.NumberSequence<T>
 
 -- Custom Objects Types --
@@ -26,7 +24,6 @@ type RbxDesc<T> = TypeHelper.RbxDesc<T>
 -- Objects Options -- 
 type RotationCurveKeyOption = TypeHelper.RotationCurveKeyOption
 type FloatCurveKeyOption = TypeHelper.FloatCurveKeyOption
-type ColorSequenceOption = TypeHelper.ColorSequenceOption
 type NumberSequenceOption = TypeHelper.NumberSequenceOption
 
 const VALID_INT: { [string]: boolean } = {
@@ -59,108 +56,80 @@ Enumeration.SchemaBuilder.Configuration = {
 
 -- Registry of supported primitive and complex data type tags.
 Enumeration.BitstreamEnumeration = {
-	I8 = 0x00,
-	I16 = 0x01,
-	I24 = 0x02,
-	I32 = 0x03,
-	I40 = 0x04,
-	I48 = 0x05,
-	I54 = 0x06,
-
-	U1 = 0x07,
-	U8 = 0x08,
-	U16 = 0x09,
-	U24 = 0x0A,
-	U32 = 0x0B,
-	U40 = 0x0C,
-	U48 = 0x0D,
-	U54 = 0x0E,
-
-	F8 = 0x0F,
-	F16 = 0x10,
-	F24 = 0x11,
-	F32 = 0x12,
-	F64 = 0x13,
-
-	String = 0x14,
-	PrefixedString = 0x15,
-
-	Bool1 = 0x16,
-	Bool8 = 0x17,
-
-	Vector2float24 = 0x18,
-	Vector2float32 = 0x19,
-	Vector2int16 = 0x1A,
-	Vector2uint16 = 0x1B,
-	Vector2 = 0x1C,
-
-	Vector3float24 = 0x1D,
-	Vector3float32 = 0x1E,
-	Vector3int16 = 0x1F,
-	Vector3uint16 = 0x20,
-	Vector3 = 0x21,
-
-	CFrameQuaternion = 0x22,
-	CFrameF24 = 0x23,
-	CFrameF32 = 0x24,
-	CFrameF64 = 0x25,
-	CFrameQuantized = 0x26,
-
-	Color3 = 0x27,
-	Color3F24 = 0x28,
-	Color3F32 = 0x29,
-	Color3F64 = 0x2A,
-
-	UDim = 0x2B,
-	UDim2 = 0x2C,
-
-	RectFloat24 = 0x2D,
-	RectFloat32 = 0x2E,
-	Rect = 0x2F,
-
-	Enum = 0x30,
-
-	Region3 = 0x31,
-	Region3Quaternion = 0x32,
-	Region3CFrameF24 = 0x33,
-	Region3CFrameF32 = 0x34,
-	Region3Quantized = 0x35,
-
-	RotationCurveKey = 0x36,
-	RotationCurveKeyQuaternion = 0x37,
-	RotationCurveKeyCFrameF24 = 0x38,
-	RotationCurveKeyCFrameF32 = 0x39,
-	RotationCurveKeyQuantized = 0x3A,
-
-	FloatCurveKey = 0x3B,
-	FloatCurveKeyF16 = 0x3C,
-	FloatCurveKeyF24 = 0x3D,
-	FloatCurveKeyF32 = 0x3E,
-
-	ColorSequence = 0x3F,
-	ColorSequenceF24 = 0x40,
-	ColorSequenceF32 = 0x41,
-	ColorSequenceF64 = 0x42,
-
-	NumberRange = 0x43,
-	NumberRangeF16 = 0x44,
-	NumberRangeF24 = 0x45,
-	NumberRangeF64 = 0x46,
-
-	NumberSequence = 0x47,
-	NumberSequenceF16 = 0x48,
-	NumberSequenceF24 = 0x49,
-	NumberSequenceF64 = 0x4A,
-
-	Instance = 0x4B,
-
-	Array = 0x4C,
-	Struct = 0x4D,
-
-	-- New types or missing types go on the bottom
-
-	Region3int16 = 0x4E,
-} :: {[BitstreamTypeNames] : number}
+	["I8"] = 0x0,
+	["I16"] = 0x1,
+	["I24"] = 0x2,
+	["I32"] = 0x3,
+	["I40"] = 0x4,
+	["I48"] = 0x5,
+	["I54"] = 0x6,
+	["U1"] = 0x7,
+	["U8"] = 0x8,
+	["U16"] = 0x9,
+	["U24"] = 0xa,
+	["U32"] = 0xb,
+	["U40"] = 0xc,
+	["U48"] = 0xd,
+	["U54"] = 0xe,
+	["F8"] = 0xf,
+	["F16"] = 0x10,
+	["F24"] = 0x11,
+	["F32"] = 0x12,
+	["F64"] = 0x13,
+	["String"] = 0x14,
+	["PrefixedString"] = 0x15,
+	["Bool1"] = 0x16,
+	["Bool8"] = 0x17,
+	["Vector2float24"] = 0x18,
+	["Vector2float32"] = 0x19,
+	["Vector2int16"] = 0x1a,
+	["Vector2uint16"] = 0x1b,
+	["Vector2"] = 0x1c,
+	["Vector3float24"] = 0x1d,
+	["Vector3float32"] = 0x1e,
+	["Vector3int16"] = 0x1f,
+	["Vector3uint16"] = 0x20,
+	["Vector3"] = 0x21,
+	["CFrameQuaternion"] = 0x22,
+	["CFrameF24"] = 0x23,
+	["CFrameF32"] = 0x24,
+	["CFrameF64"] = 0x25,
+	["CFrameQuantized"] = 0x26,
+	["Color3"] = 0x27,
+	["UDim"] = 0x28,
+	["UDim2"] = 0x29,
+	["RectFloat24"] = 0x2a,
+	["RectFloat32"] = 0x2b,
+	["Rect"] = 0x2c,
+	["Enum"] = 0x2d,
+	["Region3"] = 0x2e,
+	["Region3Quaternion"] = 0x2f,
+	["Region3CFrameF24"] = 0x30,
+	["Region3CFrameF32"] = 0x31,
+	["Region3Quantized"] = 0x32,
+	["RotationCurveKey"] = 0x33,
+	["RotationCurveKeyQuaternion"] = 0x34,
+	["RotationCurveKeyCFrameF24"] = 0x35,
+	["RotationCurveKeyCFrameF32"] = 0x36,
+	["RotationCurveKeyQuantized"] = 0x37,
+	["FloatCurveKey"] = 0x38,
+	["FloatCurveKeyF16"] = 0x39,
+	["FloatCurveKeyF24"] = 0x3a,
+	["FloatCurveKeyF32"] = 0x3b,
+	["ColorSequence"] = 0x3c,
+	["NumberRange"] = 0x3d,
+	["NumberRangeF16"] = 0x3e,
+	["NumberRangeF24"] = 0x3f,
+	["NumberRangeF64"] = 0x40,
+	["NumberSequence"] = 0x41,
+	["NumberSequenceF16"] = 0x42,
+	["NumberSequenceF24"] = 0x43,
+	["NumberSequenceF64"] = 0x44,
+	["Instance"] = 0x45,
+	["Array"] = 0x46,
+	["Struct"] = 0x47,
+	["Region3int16"] = 0x48
+} :: {[BitstreamTypeNames]: number}
 
 --[[
 	Constructs dynamic numeric type representations (e.g., `Int`, `Float`, `Uint`).
@@ -234,10 +203,6 @@ function Enumeration.SchemaBuilder.FloatCurveKey<T>(spec : T | "",option : Float
 	return { Type = makeRbx<<T>>(`FloatCurveKey{spec}`), Option = option or "Normal"}
 end
 
-function Enumeration.SchemaBuilder.ColorSequence<T>(spec : T | "",option : ColorSequenceOption?) : ColorSequence<T>
-	return { Type = makeRbx<<T>>(`ColorSequence{spec}`), Option = option or "Normal"}
-end
-
 function Enumeration.SchemaBuilder.NumberSequence<T>(spec : T | "",option : NumberSequenceOption?) : NumberSequence<T>
 	return { Type = makeRbx<<T>>(`NumberSequence{spec}`), Option = option or "Normal"}
 end
@@ -257,16 +222,16 @@ end
 		elseif(valueType == "table") then
 			const desc = typeName :: UncompiledArray
 			if((desc :: any).Type) then
-				compiledArray.Types[i] = desc
+			compiledArray.Types[i] = desc
 			else
-				compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
+			compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
 			end
 		end
 	end
 	return compiledArray :: T
 end
-		
-@native function Enumeration.SchemaBuilder.Struct<T>(struct: TypeHelper.UncompiledStruct) : TypeHelper.Struct
+
+@native function Enumeration.SchemaBuilder.Struct<T>(struct : TypeHelper.UncompiledStruct) : TypeHelper.Struct
 	const compiledStruct = {
 		Type = "Struct",
 		Fields = {}

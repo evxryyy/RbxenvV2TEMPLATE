@@ -6,7 +6,6 @@ const Utilities = require("./Utilities")
 const ROBLOX_TYPES = {
 	["Enum"] = "EnumItem",
 	["PrefixedString"] = "string",["String"] = "string",
-	["Color3F32"] = "Color3",["Color3F64"] = "Color3",["Color3F24"] = "Color3",
 	["RectFloat32"] = "Rect",["RectFloat24"] = "Rect",
 	["CFrameF24"] = "CFrame",["CFrameF32"] = "CFrameF32",["CFrameF64"] = "CFrameF64",["CFrameQuantized"] = "CFrameQuantized",["CFrameQuaternion"] = "CFrame",
 	["Vector3float24"] = "Vector3",["Vector3float32"] = "Vector3",["Vector3int16"] = "Vector3",["Vector3uint16"] = "Vector3",
@@ -212,7 +211,7 @@ end
 ]]
 export function bitstreamTypesToLiteralTypes(typeName : string) : string
 	if const rbxlType = ROBLOX_TYPES[typeName] then
-		return rbxlType
+	return rbxlType
 	end
 	const symbol = string.sub(typeName,1,1)
 	const isOnly3Letters = (#typeName == 3)

@@ -11,13 +11,12 @@ const Addresses = require("./Addresses")
 
 type RotationCurveKey<T = ""> = TypeHelper.RotationCurveKey<T>
 type FloatCurveKey<T = ""> = TypeHelper.FloatCurveKey<T>
-type ColorSequence<T = ""> = TypeHelper.ColorSequence<T>
 type NumberSequence<T = ""> = TypeHelper.NumberSequence<T>
 
 type IterationCallback<A = unknown,T = TypeHelper.BitstreamTypeNames> = (typeName : T,value : A) -> ()
 
 type ResolveCallback<T = TypeHelper.BitstreamTypeNames> = (
-	type: T,count: number?,adress: string?
+type: T,count: number?,adress: string?
 ) -> ()
 
 export type HeapSlot = {
@@ -47,7 +46,7 @@ const ERROR_LIST = {
 	]]
 }
 
-const VALID_PREFIXES : {string} = {"RotationCurveKey","ColorSequence","FloatCurveKey","NumberSequence"}
+const VALID_PREFIXES : {string} = {"RotationCurveKey","FloatCurveKey","NumberSequence"}
 
 const ROOT_ADDRESS,BASE_ADDRESS = Addresses.ROOT_ADDRESS,Addresses.BASE_ADDRESS
 
@@ -259,7 +258,7 @@ end
 					const typeName = slot.Type :: TypeHelper.BitstreamTypeNames
 					const count = slot.Count
 					if count then
-						-- a count pattern on a field: the field holds a table of `count` values
+					-- a count pattern on a field: the field holds a table of `count` values
 						assert(type(value) == "table",`The field "{key}" expects a table of {count} values`)
 						for i = 1,count do
 							callback(typeName,value[i])
@@ -320,7 +319,6 @@ Resolver.MAPPED_RBX_TYPES = {
 	Region3 = "Region3CFrameF32",
 	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: RotationCurveKey,
 	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: FloatCurveKey,
-	ColorSequence = {Type = "ColorSequence",Option = "F32"} :: ColorSequence,
 	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: NumberSequence,
 }
 

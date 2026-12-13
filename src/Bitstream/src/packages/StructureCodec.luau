@@ -56,14 +56,14 @@ const CODE_LENGTHS: {number} = {
 	-- PTR, SEP, END, COLON, digits 0–9, ESC, STRUCT, KEY
 	5, 5, 5, 6, 8, 8, 7, 7, 8, 9, 8, 9, 8, 9, 9, 7, 7,
 	-- Type symbols
-	5, 5, 8, 5, 9, 9, 9, 7, 3, 4, -- I8 ... U16
+	6, 5, 8, 4, 9, 9, 9, 7, 3, 4, -- I8 ... U16
 	7, 5, 9, 9, 9, 9, 6, 8, 4, 5, -- U24 ... F64
 	4, 5, 5, 7, 9, 9, 9, 9, 6, 9, -- String ... Vector3float24
 	9, 9, 9, 5, 8, 7, 5, 8, 8, 6, -- Vector3float32 ... Color3
-	9, 9, 9, 8, 7, 9, 9, 9, 6, 9, -- Color3F24 ... Region3
-	9, 9, 9, 9, 9, 9, 9, 9, 9, 9, -- Region3Quaternion ... FloatCurveKey
-	9, 9, 9, 9, 9, 9, 9, 9, 9, 9, -- FloatCurveKeyF16 ... NumberRangeF24
-	9, 9, 8, 8, 8, 8, 8, 8, 8, -- NumberRangeF64 ... Region3int16
+	8, 7, 9, 9, 9, 6, 9, 9, 9, 9, -- UDim ... Region3CFrameF32
+	9, 9, 9, 9, 9, 9, 9, 9, 9, 9, -- Region3Quantized ... FloatCurveKeyF32
+	9, 9, 9, 9, 9, 9, 9, 9, 8, 8, -- ColorSequence ... Instance
+	8, 8, 8, -- Array ... Region3int16
 }
 
 -- Map id to type name
@@ -293,7 +293,7 @@ function StructureCodec.unoptimizePath(compressed : string) : string
 	end
 
 	while true do
-	    -- keep at least MAX_LENGTH bits in the accumulator (missing bytes read as zeros)
+		-- keep at least MAX_LENGTH bits in the accumulator (missing bytes read as zeros)
 		while accBits < MAX_LENGTH do
 			acc = bit32.bor(acc,bit32.lshift(string.byte(compressed,bytePos) or 0,accBits))
 			bytePos += 1

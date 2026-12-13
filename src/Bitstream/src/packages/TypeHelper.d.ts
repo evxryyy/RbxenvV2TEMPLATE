@@ -88,7 +88,7 @@ export type FloatCurveKey =
     {Type : "FloatCurveKey" | `FloatCurveKey:${number}`, Option : FloatCurveKeyOption }
 
 export type ColorSequence =
-    {Type : "ColorSequence" | `ColorSequence:${number}`, Option : ColorSequenceOption }
+    "ColorSequence" | `ColorSequence:${number}`
 
 export type NumberSequence =
     {Type : "NumberSequence" | `NumberSequence:${number}`, Option : NumberSequenceOption }

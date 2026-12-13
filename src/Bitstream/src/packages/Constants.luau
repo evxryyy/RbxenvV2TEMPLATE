@@ -48,17 +48,8 @@ function FloatCurveKeySize(key : FloatCurveKey,option : TypeHelper.FloatCurveKey
 	error("Current option is invalid. Please see ./typeHelper")
 end
 
-@native function ColorSequenceSize(key : ColorSequence,option : TypeHelper.ColorSequenceOption) : number
-	if option == "Normal" then
-		return 1 + (7 * #key.Keypoints)
-	elseif option == "F24" then
-		return 1 + (13 * #key.Keypoints)
-	elseif option == "F32" then
-		return 1 + (16 * #key.Keypoints)
-	elseif option == "F64" then
-		return 1 + (28 * #key.Keypoints)
-	end
-	error("Current option is invalid. Please see ./typeHelper")
+@native function ColorSequenceSize(key : ColorSequence) : number
+	return 1 + (7 * #key.Keypoints)
 end
 
 @native function NumberSequenceSize(key : NumberSequence,option : TypeHelper.NumberSequenceOption) : number
@@ -144,9 +135,6 @@ return table.freeze({
 		CFrameF64 = 48, -- (convert to euler angles and write (pos + rx,ry,rz) as f64)
 		CFrameQuantized = 12, -- (quantized CFrame, 12 bytes using i16)
 		Color3 = 3, -- (1 byte each for R,G,B)
-		Color3F24 = 9, -- (3 bytes each for R,G,B)
-		Color3F32 = 12, -- (4 bytes each for R,G,B)
-		Color3F64 = 24, -- (8 bytes each for R,G,B)
 		UDim = 8, -- (Offset as i32, Scale as f32)
 		UDim2 = 16, -- (Offset.X&Y as i32, Scale.X%Y as f32)
 		RectFloat24 = 12, -- (Store min and max vector as f24)

@@ -76,14 +76,6 @@ export type RotationCurveKeyOption = "Quaternion" | "Normal" | "Quantized" | "CF
 export type FloatCurveKeyOption = "Normal" | "F32" | "F16" | "F24"
 
 --[[
-	`ColorSequenceOption` is used in `Constants.ColorSequence`
-	Determine the way to write the [R,G,B] of the color inside the keypoint
-	
-	@union
-]]
-export type ColorSequenceOption = "Normal" | "F32" | "F64" | "F24"
-
---[[
 	`NumberSequenceOption` is used in `Constants.NumberSequence`
 	Determine the way to write the number inside the keypoint
 	
@@ -232,11 +224,6 @@ export type FloatCurveKey<T = ""> = {
 	Option : FloatCurveKeyOption
 }
 
-export type ColorSequence<T = ""> = {
-	Type : WithCount<"ColorSequence", T>,
-	Option : ColorSequenceOption,
-}
-
 export type NumberSequence<T = ""> = {
 	Type : WithCount<"NumberSequence", T>,
 	Option : NumberSequenceOption,
@@ -284,9 +271,6 @@ export type BitstreamTypeNames =
 	| "CFrameF64"
 	| "CFrameQuantized"
 	| "Color3"
-	| "Color3F24"
-	| "Color3F32"
-	| "Color3F64"
 	| "UDim"
 	| "UDim2"
 	| "RectFloat24"
@@ -309,9 +293,6 @@ export type BitstreamTypeNames =
 	| "FloatCurveKeyF24"
 	| "FloatCurveKeyF32"
 	| "ColorSequence"
-	| "ColorSequenceF24"
-	| "ColorSequenceF32"
-	| "ColorSequenceF64"
 	| "NumberRange"
 	| "NumberRangeF16"
 	| "NumberRangeF24"
@@ -331,6 +312,7 @@ export type Array = {
 	read Type : "Array",
 	read Types : {read IndexType | Array }
 }
+
 
 export type UncompiledArray = {read string | UncompiledArray | unknown }
 export type UncompiledStruct = {[string]: Array | string | IndexType | UncompiledStruct | unknown }

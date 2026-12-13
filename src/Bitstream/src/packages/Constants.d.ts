@@ -1,13 +1,14 @@
 import {
-    ColorSequenceOption, FloatCurveKeyOption, 
-    NumberSequenceOption, RotationCurveKeyOption
+    FloatCurveKeyOption, 
+    NumberSequenceOption, 
+    RotationCurveKeyOption
 } from "./TypeHelper";
 
 declare function StringSize(str : string) : number
 declare function PrefixedStringSize(str : string) : number
 declare function RotationCurveKeySize(rot : RotationCurveKey,option : RotationCurveKeyOption) : number
 declare function FloatCurveKeySize(key : FloatCurveKey,option : FloatCurveKeyOption) : number
-declare function ColorSequenceSize(key : ColorSequence,option : ColorSequenceOption) : number
+declare function ColorSequenceSize(key : ColorSequence) : number
 declare function NumberSequenceSize(key : NumberSequence,option : NumberSequenceOption) : number
 
 interface Constants {
@@ -78,9 +79,6 @@ interface Constants {
         CFrameF64 : 48, // (convert to euler angles and write (pos + rx,ry,rz) as f64)
         CFrameQuantized : 12, // (quantized CFrame, 12 bytes using i16)
         Color3 : 3, // (1 byte each for R,G,B)
-        Color3F24 : 9, // (3 bytes each for R,G,B)
-        Color3F32 : 12, // (4 bytes each for R,G,B)
-        Color3F64 : 24, // (8 bytes each for R,G,B)
         UDim : 8, // (Offset as i32, Scale as f32)
         UDim2 : 16, // (Offset.X&Y as i32, Scale.X%Y as f32)
         RectFloat24 : 12, // (Store min and max vector as f24)

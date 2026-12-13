@@ -43,19 +43,19 @@ String PrefixedString Bool1 Bool8
 Vector2float24 Vector2float32 Vector2int16 Vector2uint16 Vector2
 Vector3float24 Vector3float32 Vector3int16 Vector3uint16 Vector3
 CFrameQuaternion CFrameF24 CFrameF32 CFrameF64 CFrameQuantized
-Color3 Color3F24 Color3F32 Color3F64 UDim UDim2
+Color3 UDim UDim2
 RectFloat24 RectFloat32 Rect
 Enum Region3 Region3Quaternion Region3CFrameF24 Region3CFrameF32
 Region3Quantized RotationCurveKey RotationCurveKeyQuaternion
 RotationCurveKeyCFrameF24 RotationCurveKeyCFrameF32 RotationCurveKeyQuantized
 FloatCurveKey FloatCurveKeyF16 FloatCurveKeyF24 FloatCurveKeyF32
-ColorSequence ColorSequenceF24 ColorSequenceF32 ColorSequenceF64
+ColorSequence
 NumberRange NumberRangeF16 NumberRangeF24 NumberRangeF64
 NumberSequence NumberSequenceF16 NumberSequenceF24 NumberSequenceF64
 Instance Array Struct Region3int16
 """.split()
 
-assert len(TYPE_NAMES) == 79, "TYPE_NAMES must match the Luau enumeration (0x00–0x4F)."
+assert len(TYPE_NAMES) == 73, "TYPE_NAMES must match the Luau enumeration (0x00–0x48)."
 
 # ---------------------------------------------------------------------------
 # 2. Special symbols and frequency weights
@@ -781,7 +781,7 @@ def main() -> None:
 
     if args.iterations <= 0:
         raise SystemExit("--iterations must be greater than zero.")
-
+    
     if args.luau:
         print_luau_constants()
     elif args.test:

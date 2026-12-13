@@ -19,7 +19,6 @@ declare namespace Resolver {
         readonly Region3 : "Region3CFrameF32"
         readonly RotationCurveKey : { Type : "RotationCurveKey", Option : "CFrameF32" }
         readonly FloatCurveKey : { Type : "FloatCurveKey", Option : "F32" }
-        readonly ColorSequence : { Type : "ColorSequence", Option : "F32" }
         readonly NumberSequence : { Type : "NumberSequence", Option : "F32" }
     }
     
