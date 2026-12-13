@@ -16,7 +16,7 @@ type NumberSequence<T = ""> = TypeHelper.NumberSequence<T>
 type IterationCallback<A = unknown,T = TypeHelper.BitstreamTypeNames> = (typeName : T,value : A) -> ()
 
 type ResolveCallback<T = TypeHelper.BitstreamTypeNames> = (
-type: T,count: number?,adress: string?
+	type: T,count: number?,adress: string?
 ) -> ()
 
 export type HeapSlot = {
@@ -258,7 +258,7 @@ end
 					const typeName = slot.Type :: TypeHelper.BitstreamTypeNames
 					const count = slot.Count
 					if count then
-					-- a count pattern on a field: the field holds a table of `count` values
+						-- a count pattern on a field: the field holds a table of `count` values
 						assert(type(value) == "table",`The field "{key}" expects a table of {count} values`)
 						for i = 1,count do
 							callback(typeName,value[i])
