@@ -103,6 +103,26 @@
     export function writerotationcurvekeycframef32(writer: Writer,value: RotationCurveKey) : void
     export function writerotationcurvekeyquantized(writer: Writer,value: RotationCurveKey) : void
     
+    // FloatCurveKey
+    export function writefloatcurvekey(writer: Writer,value: FloatCurveKey) : void
+    export function writefloatcurvekeyf24(writer: Writer,value: FloatCurveKey) : void
+    export function writefloatcurvekeyf32(writer: Writer,value: FloatCurveKey) : void
+    export function writefloatcurvekeyf16(writer: Writer,value: FloatCurveKey) : void
+    
+    // ColorSequence
+    export function writecolorsequence(writer: Writer,value: ColorSequence) : void
+    
+    // NumberRange
+    export function writenumberrange(writer: Writer,value: NumberRange) : void
+    export function writenumberrangef16(writer: Writer,value: NumberRange) : void
+    export function writenumberrangef24(writer: Writer,value: NumberRange) : void
+    export function writenumberrangef64(writer: Writer,value: NumberRange) : void
+    
+    // NumberSequence
+    export function writenumbersequence(writer: Writer,value: NumberSequence) : void
+    export function writenumbersequencef16(writer: Writer,value: NumberSequence) : void
+    export function writenumbersequencef24(writer: Writer,value: NumberSequence) : void
+    export function writenumbersequencef64(writer: Writer,value: NumberSequence) : void
 }
 
 export = Writer

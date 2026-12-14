@@ -14,6 +14,18 @@ interface NoteProps {
     childElement? : React.ReactNode
 }
 
+interface Column<T> {
+    key: keyof T;
+    label: string;
+    render?: (value: T[keyof T], row: T) => React.ReactNode;
+    className?: string;
+}
+
+interface DataTableProps<T> {
+    columns: readonly Column<T>[];
+    data: readonly T[];
+}
+
 export function TableProperty({ Properties, Values,PropertyLabel,ValueLabel }: ITableProperties) {
     return (
         <div className={`overflow-x-auto my-3`}>
@@ -64,4 +76,41 @@ export function Note({ childElement } : NoteProps) {
             {childElement ?? null}
         </div>
     )
+}
+
+export function DataTable<T>({columns, data}: DataTableProps<T>) {
+    return (
+        <div className="w-full overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                <tr className="border-b border-white/20">
+                    {columns.map((column) => (
+                        <th
+                            key={String(column.key)}
+                            className={`px-0 py-3 pr-6 font-semibold text-white ${column.className ?? ""}`}>
+                            {column.label}
+                        </th>
+                    ))}
+                </tr>
+                </thead>
+                <tbody>
+                {data.map((row, index) => (
+                    <tr
+                        key={index}
+                        className="border-b border-white/[0.06] last:border-0">
+                        {columns.map((column) => (
+                            <td
+                                key={String(column.key)}
+                                className={`py-4 pr-6 text-neutral-300 ${column.className ?? ""}`}>
+                                {column.render
+                                    ? column.render(row[column.key], row)
+                                    : String(row[column.key] ?? "")}
+                            </td>
+                        ))}
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }

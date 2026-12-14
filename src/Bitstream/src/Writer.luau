@@ -160,6 +160,7 @@ export function writei24(self: Writer,value: number) : ()
 		self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.I24,self.autoAllocation)
 	end
 	customBuffer.writei24(self,value)
+	self.offset += PAYLOAD_LIST.I24
 end
 
 export function writei32(self: Writer,value: number) : ()
@@ -175,6 +176,7 @@ export function writei40(self: Writer,value: number) : ()
 		self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.I40,self.autoAllocation)
 	end
 	customBuffer.writei40(self,value)
+	self.offset += PAYLOAD_LIST.I40
 end
 
 export function writei48(self: Writer,value: number) : ()
@@ -182,6 +184,7 @@ export function writei48(self: Writer,value: number) : ()
 		self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.I48,self.autoAllocation)
 	end
 	customBuffer.writei48(self,value)
+	self.offset += PAYLOAD_LIST.I48
 end
 
 export function writei54(self: Writer,value: number) : ()
@@ -352,7 +355,7 @@ end
 
 export function writeprefixedstring(self: Writer,value: string) : ()
 	const len = #value
-	const data = Utilities.getEquivalentBytesInfoFromNumber(len)
+	const data = Utilities.getEquivalentBytesInfoFromNumber(len,true)
 	const id = Enumeration.BitstreamEnumeration[Enumeration.SchemaBuilder.Uint(tostring(data.bits))]
 	const total = 1 + data.bytes + len
 	if self.enabledSafeMode then
@@ -361,7 +364,8 @@ export function writeprefixedstring(self: Writer,value: string) : ()
 	buffer.writeu8(self.buffer,self.offset,id)
 	self.offset += 1
 	WRITE_UINT_BY_BITS[data.bits](self,len)
-	buffer.writestring(self.buffer,self.offset + data.bytes,value,len)
+	buffer.writestring(self.buffer,self.offset,value,len)
+	self.offset += len
 end
 
 export function writebool1(self: Writer,value: boolean) : ()
@@ -401,6 +405,7 @@ export function writevector2float24(self: Writer,value: Vector2) : ()
 		self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.Vector2float24,self.autoAllocation)
 	end
 	customBuffer.writemanyf24(self,{value.X,value.Y})
+	self.offset += PAYLOAD_LIST.Vector2float24
 end
 
 export function writevector2float32(self: Writer,value: Vector2) : ()
@@ -703,7 +708,7 @@ export function writerotationcurvekeycframef24(self: Writer,value: RotationCurve
 		const left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
 		writevectorf32x2(self.buffer,self.offset + 20,vector.create(left,right,0))
 	end
-	self.offset += size
+	self.offset += size - 4
 end
 
 export function writerotationcurvekeycframef32(self: Writer,value: RotationCurveKey) : ()
@@ -744,4 +749,155 @@ export function writerotationcurvekeyquantized(self: Writer,value: RotationCurve
 		writevectorf32x2(self.buffer,self.offset,vector.create(left,right,0))
 	end
 	self.offset += size
+end
+
+export function writefloatcurvekey(self: Writer,value: FloatCurveKey) : ()
+	const size = PAYLOAD_LIST.FloatCurveKey(value,"Normal")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writef32(self.buffer,self.offset,value.Time)
+	buffer.writef64(self.buffer,self.offset + 4,value.Value)
+	buffer.writeu16(self.buffer,self.offset + 12,Constants.EnumItemIndex[value.Interpolation])
+	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
+		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
+		writevectorf32x2(self.buffer,self.offset + 14,vector.create(left,right,0))
+	end
+	self.offset += size
+end
+
+export function writefloatcurvekeyf24(self: Writer,value: FloatCurveKey) : ()
+	const size = PAYLOAD_LIST.FloatCurveKey(value,"F24")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writef32(self.buffer,self.offset,value.Time)
+	self.offset += 4
+	customBuffer.writef24(self,value.Value)
+	buffer.writeu16(self.buffer,self.offset + 3,Constants.EnumItemIndex[value.Interpolation])
+	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
+		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
+		writevectorf32x2(self.buffer,self.offset + 5,vector.create(left,right,0))
+	end
+	self.offset += size - 4
+end
+
+export function writefloatcurvekeyf32(self: Writer,value: FloatCurveKey) : ()
+	const size = PAYLOAD_LIST.FloatCurveKey(value,"F32")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	writevectorf32x2(self.buffer,self.offset,vector.create(value.Time,value.Value,0))
+	buffer.writeu16(self.buffer,self.offset + 8,Constants.EnumItemIndex[value.Interpolation])
+	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
+		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
+		writevectorf32x2(self.buffer,self.offset + 10,vector.create(left,right,0))
+	end
+	self.offset += size
+end
+
+export function writefloatcurvekeyf16(self: Writer,value: FloatCurveKey) : ()
+	const size = PAYLOAD_LIST.FloatCurveKey(value,"F16")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writef32(self.buffer,self.offset,value.Time)
+	self.offset += 4
+	customBuffer.writef16(self,value.Value)
+	buffer.writeu16(self.buffer,self.offset + 2,Constants.EnumItemIndex[value.Interpolation])
+	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
+		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
+		writevectorf32x2(self.buffer,self.offset + 4,vector.create(left,right,0))
+	end
+	self.offset += size - 4
+end
+
+export function writecolorsequence(self: Writer,value: ColorSequence) : ()
+	const size = PAYLOAD_LIST.ColorSequence(value)
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writeu8(self.buffer,self.offset,#value.Keypoints)
+	self.offset += 1
+	for i = 1,#value.Keypoints do
+		const keypoint = value.Keypoints[i]
+		buffer.writef32(self.buffer,self.offset,keypoint.Time)
+		buffer.writeu8(self.buffer,self.offset + 4,keypoint.Value.R*255)
+		buffer.writeu8(self.buffer,self.offset + 5,keypoint.Value.G*255)
+		buffer.writeu8(self.buffer,self.offset + 6,keypoint.Value.B*255)
+		self.offset += 7
+	end
+end
+
+export function writenumberrange(self: Writer,value: NumberRange) : ()
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.NumberRange,self.autoAllocation) end
+	writevectorf32x2(self.buffer,self.offset,vector.create(value.Min,value.Max))
+	self.offset += PAYLOAD_LIST.NumberRange
+end
+
+export function writenumberrangef16(self: Writer,value: NumberRange) : ()
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.NumberRangeF16,self.autoAllocation) end
+	customBuffer.writef16(self,value.Min)
+	self.offset += 2
+	customBuffer.writef16(self,value.Max)
+	self.offset += 2
+end
+
+export function writenumberrangef24(self: Writer,value: NumberRange) : ()
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.NumberRangeF24,self.autoAllocation) end
+	customBuffer.writemanyf24(self,{value.Min,value.Max})
+	self.offset += PAYLOAD_LIST.NumberRangeF24
+end
+
+export function writenumberrangef64(self: Writer,value: NumberRange) : ()
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.NumberRangeF64,self.autoAllocation) end
+	buffer.writef64(self.buffer,self.offset,value.Min)
+	buffer.writef64(self.buffer,self.offset + 8,value.Max)
+	self.offset += PAYLOAD_LIST.NumberRangeF64
+end
+
+export function writenumbersequence(self: Writer,value: NumberSequence) : ()
+	const size = PAYLOAD_LIST.NumberSequence(value,"Normal")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writeu8(self.buffer,self.offset,#value.Keypoints)
+	self.offset += 1
+	for i = 1,#value.Keypoints do
+		const keypoint = value.Keypoints[i]
+		writevectorf32x3(self.buffer,self.offset,vector.create(keypoint.Time,keypoint.Value,keypoint.Envelope))
+		self.offset += 12
+	end
+end
+
+export function writenumbersequencef16(self: Writer,value: NumberSequence) : ()
+	const size = PAYLOAD_LIST.NumberSequence(value,"F16")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writeu8(self.buffer,self.offset,#value.Keypoints)
+	self.offset += 1
+	for i = 1,#value.Keypoints do
+		const keypoint = value.Keypoints[i]
+		buffer.writef32(self.buffer,self.offset,keypoint.Time)
+		self.offset += 4
+		customBuffer.writef16(self,keypoint.Value)
+		buffer.writef32(self.buffer,self.offset + 2,keypoint.Envelope)
+		self.offset += 6
+	end
+end
+
+export function writenumbersequencef24(self: Writer,value: NumberSequence) : ()
+	const size = PAYLOAD_LIST.NumberSequence(value,"F24")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writeu8(self.buffer,self.offset,#value.Keypoints)
+	self.offset += 1
+	for i = 1,#value.Keypoints do
+		const keypoint = value.Keypoints[i]
+		buffer.writef32(self.buffer,self.offset,keypoint.Time)
+		self.offset += 4
+		customBuffer.writef24(self,keypoint.Value)
+		buffer.writef32(self.buffer,self.offset + 3,keypoint.Envelope)
+		self.offset += 7
+	end
+end
+
+export function writenumbersequencef64(self: Writer,value: NumberSequence) : ()
+	const size = PAYLOAD_LIST.NumberSequence(value,"F64")
+	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,size,self.autoAllocation) end
+	buffer.writeu8(self.buffer,self.offset,#value.Keypoints)
+	self.offset += 1
+	for i = 1,#value.Keypoints do
+		const keypoint = value.Keypoints[i]
+		buffer.writef32(self.buffer,self.offset,keypoint.Time)
+		buffer.writef64(self.buffer,self.offset + 4,keypoint.Value)
+		buffer.writef32(self.buffer,self.offset + 12,keypoint.Envelope)
+		self.offset += 16
+	end
 end
