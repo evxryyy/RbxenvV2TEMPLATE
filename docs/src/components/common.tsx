@@ -80,7 +80,7 @@ export function Note({ childElement } : NoteProps) {
 
 export function DataTable<T>({columns, data}: DataTableProps<T>) {
     return (
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-x-auto md:scrollbar-thumb-blue-600 md:scrollbar-thin">
             <table className="w-full border-collapse text-left text-sm">
                 <thead>
                 <tr className="border-b border-white/20">

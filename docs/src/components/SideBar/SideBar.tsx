@@ -31,7 +31,7 @@ export default function SideBar() {
     ];
 
     return (
-        <aside className={`hidden md:flex flex-col ${styles.sideBar} ${isCollapsed ? styles.collapsed : ""}`}>
+        <aside className={`hidden md:flex flex-col shrink-0 overflow-y-auto ${styles.sideBar} ${isCollapsed ? styles.collapsed : ""}`}>
             <div className={styles.container}>
                 <div
                     className={styles.mainElements}

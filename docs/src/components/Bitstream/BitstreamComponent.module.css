@@ -8,7 +8,7 @@
     }
 
     .menuLabel {
-        @apply font-mono ml-2 text-base whitespace-nowrap truncate select-none;
+        @apply font-mono ml-2 text-base leading-relaxed select-none;
     }
 
     .itemsElements {

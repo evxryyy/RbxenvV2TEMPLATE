@@ -24,18 +24,18 @@ export const PAGES_LIST : SearchablePage[] = [
                 </div>
             </div>
         ),
-        LinkedPages : ["Bitstream Benchmark"]
+        LinkedPages : ["Bitstream/Writer Benchmark"]
     },
     {
-        Name : "Bitstream Benchmark",
-        NavigateTo : "/bitstream/benchmark",
+        Name : "Bitstream/Writer Benchmark",
+        NavigateTo : "/bitstream/writerBenchmark",
         Element : (
             <div
                 className={"w-full bg-zinc-900 flex flex-row items-center py-4 mt-4 rounded-lg"}>
                 <Search className={"text-indigo-400 drop-shadow-[0_0_8px_rgba(99,102,241,0.8)]"}/>
                 <div className={"flex flex-col"}>
-                    <p className={"ml-2 font-sans leading-relaxed text-sm"}>Bitstream Benchmark</p>
-                    <p className={"ml-2 font-sans leading-relaxed text-sm text-gray-600"}>Read and write benchmark results for Bitstream (Roblox-ts)</p>
+                    <p className={"ml-2 font-sans leading-relaxed text-sm"}>Bitstream/Writer Benchmark</p>
+                    <p className={"ml-2 font-sans leading-relaxed text-sm text-gray-600"}>Writer benchmark results for Bitstream</p>
                 </div>
             </div>
         ),

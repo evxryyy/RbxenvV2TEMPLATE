@@ -7,7 +7,7 @@ import {
 } from "react";
 
 import styles from "./BenchmarkPage.module.css"
-import {BenchmarkMetrics} from "../../../components/Bitstream/Benchmark/BenchmarkComponent.tsx";
+import {BenchmarkMetrics, BenchmarkResultTable} from "../../../components/Bitstream/Benchmark/BenchmarkComponent.tsx";
 
 interface ModeListProps {
     title : string,
@@ -58,10 +58,10 @@ export default function BenchmarkPage() {
                 <p className={styles.title}>Writer Performance Benchmark</p>
                 <div className={styles.overviewLabel}>
                     <p className={"leading-relaxed"}>
-                        This benchmark evaluates the performance of every available Writer serialization function in Rbxenv. 
+                        This benchmark evaluates the performance of every available Writer serialization function in Rbxenv/Bitstream. 
                         Its purpose is to provide a detailed overview of serialization costs, memory usage,
                         and the performance impact of reusing a Writer instance instead of creating a new one for every operation.
-                        <br/><br/>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         The benchmark covers primitive data types, numeric representations, strings, booleans, 
                         Roblox data types, geometric structures, sequences, and dynamically dispatched serialization functions. 
                         Each function is tested using a predefined input value, allowing the results to be reproduced and compared across 
@@ -113,7 +113,7 @@ export default function BenchmarkPage() {
                                     It also represents a more efficient usage pattern for applications that serialize multiple values into the same buffer.
                                 </span>}
                         />
-                        <div className={"w-full md:w-72 h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         <span className={"leading-relaxed"}>
                             <p><b className={"text-2xl"}>Input and Data Coverage</b></p>
                             <br/>
@@ -155,7 +155,7 @@ export default function BenchmarkPage() {
                             <br/><br/>
                             The complete input values are documented alongside each benchmark result to make the measurements transparent and reproducible.
                         </span>
-                        <br/><br/>
+                        <div className={"w-full h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         <span className={"leading-relaxed"}>
                             <b className={"text-2xl"}>Memory Usage and Serialized Size</b>
                             <br/><br/>
@@ -175,7 +175,7 @@ export default function BenchmarkPage() {
                             <br/><br/>
                             This verification ensures that the Reuse benchmark does not silently overwrite previously serialized values because of an incorrect size assumption.
                         </span>
-                        <br/><br/>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         <span className={"leading-relaxed"}>
                             <b className={"text-2xl"}>Understanding the Results</b>
                             <br/><br/>
@@ -194,7 +194,7 @@ export default function BenchmarkPage() {
                             This ratio should be interpreted as the performance difference between the two usage patterns, 
                             rather than as a direct measurement of the serialization algorithm's isolated speed.
                         </span>
-                        <br/><br/>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         <span className={"leading-relaxed"}>
                             <b className={"text-2xl"}>Overall Results</b>
                             <br/><br/>
@@ -205,9 +205,9 @@ export default function BenchmarkPage() {
                                     "100,000",
                                     "1,223 bytes",
                                     "122,300,000 bytes",
-                                    "4,424.79 ms",
-                                    "2,571.99 ms",
-                                    "1.7x",
+                                    "Avg 4,436.57 ms",
+                                    "Avg 2,441.70 ms",
+                                    "1.7+x",
                                 ]}
                                 contents={[
                                     "iterations per serialization function.",
@@ -227,7 +227,7 @@ export default function BenchmarkPage() {
                             Reusing a Writer consistently reduces execution time across the tested functions, 
                             although the magnitude of the improvement varies depending on the complexity of the serialized type.
                         </span>
-                        <br/><br/>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
                         <span className={"leading-relaxed"}>
                             <b className={"text-2xl"}>Performance Observations</b>
                             <br/><br/>
@@ -248,6 +248,125 @@ export default function BenchmarkPage() {
                             Their serialization work represents a larger proportion of the total execution cost.
                             <br/><br/>
                             These differences highlight an important distinction: reducing initialization overhead does not necessarily eliminate the computational cost of serialization.
+                        </span>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
+                        <span className={"leading-relaxed"}>
+                            <b className={"text-2xl"}>Benchmark Results</b>
+                            <BenchmarkResultTable/>
+                            <section className="mt-8">
+                                <h2 className="text-xl font-semibold text-white mb-4">
+                                    10. Overall Results
+                                </h2>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {[
+                                        { label: "Total B/op", value: "1,223" },
+                                        { label: "Total bytes", value: "122.3 MB" },
+                                        { label: "Init total", value: "Avg 4,236.57(ms)" },
+                                        { label: "Reuse total", value: "Avg 2,441.70(ms)" },
+                                    ].map((metric) => (
+                                        <div
+                                            key={metric.label}
+                                            className="border border-zinc-700 rounded-lg p-4"
+                                        >
+                                            <p className="text-sm text-zinc-400 mb-1">
+                                                {metric.label}
+                                            </p>
+                                            <p className="text-2xl font-semibold text-white tabular-nums">
+                                                {metric.value}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="mt-5">
+                                    <p className="text-sm text-zinc-400 mb-1">
+                                        Overall Init / Reuse
+                                    </p>
+                                    <p className="text-3xl font-bold text-green-500 tabular-nums">
+                                        1.7x
+                                    </p>
+                                </div>
+                                <p className="text-sm text-zinc-400 mt-5">
+                                    <strong className="text-white">Important note:</strong>{" "}
+                                    The total of 1,223 B/op represents the sum of the serialized
+                                    sizes of all benchmarked functions, not a global throughput
+                                    measurement. The overall ratio is calculated from the sum
+                                    of the individual execution times.
+                                </p>
+                            </section>
+                        </span>
+                        <div className={"w-full  h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
+                        <span className={"leading-relaxed"}>
+                            <b className={"text-2xl"}>Benchmark Environment and Limitations</b>
+                            <br/><br/>
+                            <p>
+                                All results are collected using Roblox Studio's execution environment and <b>os.clock()</b> for timing measurements.
+                            </p>
+                            <br/>
+                            The benchmark uses the following configuration:
+                            <br/><br/>
+                            <IndexList
+                                titles={[
+                                    "Iterations",
+                                    "Safe Verification",
+                                    "Auto Allocation",
+                                    "Init buffer",
+                                    "Reuse buffer",
+                                    "Reuse offset",
+                                    "Timing unit",
+                                ]}
+                                contents={[
+                                    "100,000 per function.",
+                                    "Disabled.",
+                                    "Disabled.",
+                                    "Exactly one serialized value.",
+                                    "Exactly enough space for all serialized values.",
+                                    "Advances after every write.",
+                                    "Milliseconds."
+                                ]}/>
+                            <br/>
+                            <p>
+                                Garbage collection is given an opportunity to run before each timed section using <b>task.wait()</b>. 
+                                This helps reduce interference from accumulated temporary objects between measurements.
+                            </p>
+                            <br/>
+                            <p>
+                                The benchmark is intended to provide a consistent comparison between the two Writer usage patterns. 
+                                Actual execution times may vary depending on the Roblox runtime, server environment, hardware, and other running workloads.
+                            </p>
+                            <br/>
+                            <p>
+                                The results should therefore be treated as measurements from a specific benchmark environment, not as guaranteed execution times for every Roblox experience.
+                            </p>
+                        </span>
+                        <div className={"w-full h-0.5 bg-zinc-500 rounded-xl my-4"}></div>
+                        <span className={"leading-relaxed"}>
+                            <b className={"text-2xl"}>Conclusion</b>
+                            <br/><br/>
+                            <p>
+                                This benchmark provides a detailed performance profile of the Rbxenv Writer implementation, covering both primitive and complex Roblox data types.
+                            </p>
+                            <br/>
+                            <p>
+                                The results show that reusing an existing Writer instance can significantly reduce execution time by avoiding repeated initialization overhead. 
+                                This is particularly beneficial when serializing large amounts of data or performing frequent serialization operations.
+                            </p>
+                            <br/>
+                            <p>
+                                For performance-sensitive applications, the recommended approach is to initialize 
+                                a Writer with sufficient capacity and reuse it for multiple write operations whenever the application architecture allows it.
+                            </p>
+                            <br/>
+                            <p>
+                                The benchmark also provides a baseline for future optimizations. 
+                                By keeping the inputs, iteration count, and execution conditions consistent, 
+                                changes to the Writer implementation can be evaluated against the same measurements,
+                                making performance regressions and improvements easier to identify.
+                            </p>
+                            <br/>
+                            <p>
+                                The objective is not simply to make individual write functions faster, 
+                                but to provide a serialization system that remains efficient when processing large volumes of structured data.
+                            </p>
                         </span>
                     </p>
                 </div>

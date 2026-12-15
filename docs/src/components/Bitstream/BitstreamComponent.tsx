@@ -26,7 +26,7 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
             itemCollasped: useState<boolean>(true),
             subMenuItems: [
                 { title: "Overview", clickEvent: () => navigate("/bitstream/overview"), icon: <Info /> },
-                { title: "Benchmark", clickEvent: () => navigate("/bitstream/benchmark"), icon: <FlaskConical /> }
+                { title: "Writer- Benchmark", clickEvent: () => navigate("/bitstream/writerBenchmark"), icon: <FlaskConical /> }
             ]
         },
     ];
@@ -59,14 +59,14 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
                         {item.subMenu && (
                             <ul className={`${styles.itemsSubContainer} ${isOpen ? styles.menuOpen : ""}`}>
                                 {item.subMenuItems.map((subItem, subIndex) => (
-                                    <li key={subIndex} className={`${isCollapsed ? "w-max" : "w-full"} mt-1`}>
+                                    <li key={subIndex} className={`${isCollapsed ? "w-max" : "w-full"} mt-1 leading-relaxed`}>
                                         <div
                                             onClick={subItem.clickEvent}
                                             className={styles.itemsSubElements}
                                         >
                                             <span className={styles.menuIconSpacing}>{subItem.icon}</span>
                                             {!isCollapsed && (
-                                                <p className={styles.menuLabel}>{subItem.title}</p>
+                                                <p className={`${styles.menuLabel}`}>{subItem.title}</p>
                                             )}
                                         </div>
                                     </li>
