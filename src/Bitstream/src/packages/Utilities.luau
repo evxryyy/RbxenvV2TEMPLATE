@@ -1,6 +1,40 @@
 --!strict
 const TypeHelper = require("./TypeHelper")
 
+type TableKind = "Empty" | "Array" | "Struct" | "Mixed"
+
+--[[
+	Classifies a table in one pass over all its keys:
+	- "Empty"  : no key
+	- "Array"  : keys are exactly 1..n (no hole, no other key)
+	- "Struct" : every key is a string
+	- "Mixed"  : anything else (array part + struct keys, holes, float/negative/boolean keys...)
+]]
+@native function getTableKind(t : {[any] : any}) : TableKind
+	local count = 0
+	local maxIndex = 0
+	local onlyIndexes = true -- every key is a positive integer
+	local onlyStrings = true -- every key is a string
+	for key in pairs(t) do
+		count += 1
+		if(type(key) == "string") then
+			onlyIndexes = false
+		else
+			onlyStrings = false
+			if(type(key) == "number" and key >= 1 and key % 1 == 0) then
+				if(key > maxIndex) then maxIndex = key end
+			else
+				onlyIndexes = false
+			end
+		end
+	end
+	if(count == 0) then return "Empty" end
+	-- distinct positive integers whose maximum equals their count are exactly 1..count
+	if(onlyIndexes and maxIndex == count) then return "Array" end
+	if(onlyStrings) then return "Struct" end
+	return "Mixed"
+end
+
 @native function getBytesData(n : number,clampBits : boolean) : TypeHelper.BytesData
 	if(n < 0) then
 		local bits = 1
@@ -34,7 +68,7 @@ end
 		const newBuffer = buffer.create(required)
 		buffer.copy(newBuffer,0,b,0,bufferSize)
 		b = newBuffer
-	elseif(buffer.len(b) <= required and not perfomAutoAllocation) then
+	elseif(buffer.len(b) < required and not perfomAutoAllocation) then
 		error("Out of bounds detected, auto allocation is disabled, the buffer is too small for writing or reading your targeted type.")
 	end
 	return b
@@ -54,36 +88,30 @@ function Utilities.getEquivalentBytesInfoFromNumber(n : number, clampBits : bool
 	return getBytesData(n,clampBits or false)
 end
 
+function Utilities.getTableKind(t : {[any] : any}) : TableKind
+	return getTableKind(t)
+end
+
+-- Exactly 8 booleans at 1..8 and nothing else (a struct part makes it false)
 function Utilities.isBool8(bools : {boolean}) : boolean
-	local result = true
-	for i = 1,#bools do
-		if(not (type(bools[i]) == "boolean")) then
-			result = false;
-			break;
-		end
+	if(#bools ~= 8) then return false end
+	for i = 1,8 do
+		if(type(bools[i]) ~= "boolean") then return false end
 	end
-	if(result) then result = (#bools == 8) end
-	return result
+	local count = 0
+	for _ in pairs(bools :: {[any] : any}) do count += 1 end
+	return count == 8
 end
 
-function Utilities.isArray(values : {[number] : any}) : boolean
-	local result = true
-	for i = 1,#values do
-		if(type(values[i]) == "nil") then
-			result = false
-			break
-		end
-	end
-	return result
+-- Pure array only: a mixed table is NOT an array anymore (an empty table counts as an empty array)
+function Utilities.isArray(values : {[any] : any}) : boolean
+	const kind = getTableKind(values)
+	return kind == "Array" or kind == "Empty"
 end
 
-function Utilities.isStruct(struct : {[string] : any}) : boolean
-	for k,_ in pairs(struct) do
-		if(type(k) == "string") then
-			return true
-		end
-	end
-	return false
+-- Pure struct only: a mixed table is NOT a struct anymore
+function Utilities.isStruct(struct : {[any] : any}) : boolean
+	return getTableKind(struct) == "Struct"
 end
 
 function Utilities.ensureCapacity(b : buffer,offset : number,payload : number,perfomAutoAllocation : boolean?) : buffer

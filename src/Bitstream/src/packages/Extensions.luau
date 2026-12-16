@@ -14,6 +14,33 @@ const ROBLOX_TYPES = {
 	["NumberRangeF16"] = "NumberRange",["NumberRangeF24"] = "NumberRange",["NumberRangeF64"] = "NumberRange"
 }
 
+-- Different mapped types table from Resolver
+const MAPPED_TYPES = {
+	CFrame = "CFrameF32",
+	Color3 = "Color3",
+	Region3 = "Region3CFrameF32",
+	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: TypeHelper.RotationCurveKey,
+	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: TypeHelper.FloatCurveKey,
+	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: TypeHelper.NumberSequence,
+	string = function(str: string) return {Type = "String",Length = #str} :: TypeHelper.String end,
+	table = function<T>(t: {[any]: any})
+		const kind = Utilities.getTableKind(t)
+		if kind == "Mixed" then
+			error("A table cannot hold an array part and struct keys at the same time")
+		elseif kind == "Empty" then
+			return {Type = "Array",Types = {}}
+		elseif kind == "Struct" then
+			return {Type = "Struct",Fields = {}} :: T
+		elseif kind == "Array" then
+			return {Type = "Array",Types = {}} :: T
+		end
+		error("Unknow table kind")
+	end,
+	EnumItem = "Enum"
+}
+
+const buf = buffer.create(4)
+
 -- Fixed numbers (used for big-endian manual packing etc..)
 const fNaN = 0x7E00 -- 32_256 (used for NaN in float16)
 const fInfinity = 0x7C00 -- 31_744 (used for infinity in float16)
@@ -26,15 +53,15 @@ const f24_mant_bits = 18 -- 18 (used for 24 bit fp fixed numbers)
 
 --[[
 	Represents a floats to its unsigned int32 equivalent.
-	equivalent to bit-casting in C/C++
 	
 	floatToBits(3.14) --> 1078523331
 	
 	@return : number
 ]]
 @native
-export function floatToBits(n) : number
-	return string.unpack(">I4",string.pack(">f",n)) :: number
+export function floatToBits(n: number): number
+	buffer.writef32(buf, 0, n)
+	return buffer.readu32(buf, 0)
 end
 
 --[[
@@ -45,8 +72,9 @@ end
 	@return : number
 ]]
 @native
-export function bitsToFloat(bits) : number
-	return string.unpack(">f",string.pack(">I4",bits)) :: number
+export function bitsToFloat(bits: number): number
+	buffer.writeu32(buf, 0, bits)
+	return buffer.readf32(buf, 0)
 end
 
 --[[
@@ -443,27 +471,47 @@ export function hex4(s: string,i: number) : number
 	return ((hexDigit(a) * 16 + hexDigit(b)) * 16 + hexDigit(c)) * 16 + hexDigit(d)
 end
 
--- TODO: finish kindOf for others supported type
 @native
-export function kindOf(value: any) : TypeHelper.BitstreamTypeNames
+export function kindOf<T>(value: any) : T
 	local t = type(value)
+	if t == "userdata" then t = typeof(value) end
 	if t == "number" then
 		const data = Utilities.getEquivalentBytesInfoFromNumber(value :: number,true)
 		if(data.isUnsigned) then
-			return ("U"..data.bits) :: TypeHelper.BitstreamTypeNames
+			return ("U"..data.bits) :: T
 		elseif(value % 1 ~= 0) then
 			if(data.bits < 32 and data.bits > 64) then data.bits = 32 end
-			return ("F"..data.bits) :: TypeHelper.BitstreamTypeNames
+			return ("F"..data.bits) :: T
 		end
-		return ("I"..data.bits) :: TypeHelper.BitstreamTypeNames
-	elseif t == "boolean" then return "Bool1" ;
+		return ("I"..data.bits) :: T
+	elseif t == "boolean" then return "Bool1" :: T;
 	elseif t == "string" then
 		assert(#value <= 65_535, "string too long (max 65_535 bytes)")
-		return "String";
+		return {Type = "String",Length = #value} :: T;
+	elseif t == "table" then
+		const result = MAPPED_TYPES.table(value) :: any
+		if const resultType = result.Type then
+			interceptKindOfElement(value,result)
+		end
+		return result :: T
+	elseif const mappedType = MAPPED_TYPES[t] then
+		return mappedType :: T
 	end
-	-- Templates until others types are supported
-	error("Could not find a valid type for "..t)
+	return t :: T
 end
+
+@native function interceptKindOfElement(src: {[any]: any} | {any},dest : TypeHelper.BitstreamTableType) : ()
+	if dest.Type == "Array" then
+		for i = 1,#src do
+			(dest.Types :: any)[i] = kindOf(src[i])
+		end
+		elseif dest.Type == "Struct" then
+		for name,value in pairs(src) do
+			(dest.Fields :: any)[name] = kindOf(value)
+		end
+	end
+end
+
 
 --[[
 	Returns the content of a buffer as a string of hexadecimal bytes separated by a space.
@@ -518,7 +566,7 @@ end
 export function deepEqual(a: any,b: any) : boolean
 	if type(a) ~= "table" or type(b) ~= "table" then return a == b end;
 	if(#a ~= #b) then return false end;
-	for i = 1,#a do
+		for i = 1,#a do
 		if not deepEqual(a[i],b[i]) then return false end;
 	end
 	return true

@@ -19,7 +19,7 @@ declare namespace Extensions {
     export function hex(address: number) : number
     export function hexDigit(b: number) : number
     export function hex4(s: string,i: number) : number
-    export function kindOf(value: unknown) : BitstreamTypeNames
+    export function kindOf<T extends BitstreamTypeNames>(value: unknown) : T
     export function dump(b: buffer) : string
     export function deepEqual(a: unknown, b: unknown) : boolean
 }

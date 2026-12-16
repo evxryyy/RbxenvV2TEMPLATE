@@ -2,6 +2,8 @@
 --!native
 --!optimize 2
 
+const Writer = require("./Writer")
+const Extensions = require("./packages/Extensions")
 const Constants = require("./packages/Constants")
 const Resolver = require("./packages/Resolver")
 const StructureCodec = require("./packages/StructureCodec")
@@ -17,7 +19,7 @@ type TypeIO = {
 	option : string?, -- option of a family (ColorSequence, FloatCurveKey...), given to its size function
 	fixed : number?,  -- fixed width in bytes
 	sizeOf : SizeFunction?, -- dynamic width, depends on the value (and on the option)
-	write : (b : buffer,offset : number,value : any,length : number?) -> (),
+	write : (b: Writer.Writer,value : any,length : number?) -> (),
 	read : (b : buffer,offset : number,length : number?) -> (any,number),
 }
 
@@ -25,7 +27,7 @@ type TypeIO = {
 	Types with an option: REQUIRED_BYTES holds ONE entry for the whole family ("ColorSequence"), a function
 	that takes the value and the option ("F32"). The other types ("CFrameF32", "Color3F24"...) have their own entry.
 ]]
-const FAMILY_LIST : {string} = {"RotationCurveKey","ColorSequence","FloatCurveKey","NumberSequence"}
+const FAMILY_LIST : {string} = {"RotationCurveKey","FloatCurveKey","NumberSequence"}
 const FAMILY_SET : {[string]: boolean} = {}
 for _,family in FAMILY_LIST do FAMILY_SET[family] = true end
 
@@ -53,15 +55,15 @@ const typeCache = setmetatable({} :: {[any] : TypeIO},{__mode = "k"})
 	Resolves a slot type into everything needed to size, write and read its values.
 
 	`slotType` is what the heap stores in `slot.Type`, in one of these forms:
-	- a type name: "U8", "Vector3", "ColorSequenceF32"
-	- a descriptor table: {Type = "ColorSequence",Option = "F32"} or {Type = "String",Length = 5}
+	- a type name: "U8", "Vector3", "NumberSequenceF16"
+	- a descriptor table: {Type = "NumberSequence",Option = "F16"} or {Type = "String",Length = 5}
 	For a type with an option, both forms give the same result.
 
 	Returns a `TypeIO`:
 	- name   : the full name of the type, the family followed by its option ("ColorSequence" + "F32" -> "ColorSequenceF32").
 	           "Normal" is the default option and adds no suffix. This is the name used to find the writer and the reader.
 	- length : fixed length of a `String(n)`, nil for the other types.
-	- option : option of a family (RotationCurveKey, ColorSequence, FloatCurveKey, NumberSequence), nil for the other types.
+	- option : option of a family (RotationCurveKey, FloatCurveKey, NumberSequence), nil for the other types.
 	           A family without an option gets "Normal".
 	- fixed  : width in bytes, when `Constants.REQUIRED_BYTES[family]` is a number.
 	- sizeOf : `(value,option) -> number`, when `Constants.REQUIRED_BYTES[family]` is a function
@@ -69,8 +71,8 @@ const typeCache = setmetatable({} :: {[any] : TypeIO},{__mode = "k"})
 	- write  : `(b,offset,value,length?) -> ()`
 	- read   : `(b,offset,length?) -> (value,newOffset)`
 
-	The size is looked up with the FAMILY name, not with the full name: REQUIRED_BYTES has a single entry for "ColorSequence"
-	(a function that takes the option), but one entry per variant for the other types ("CFrameF32", "Color3F24", ...).
+	The size is looked up with the FAMILY name, not with the full name: REQUIRED_BYTES has a single entry for "NumberSequence"
+	(a function that takes the option), but one entry per variant for the other types ("CFrameF32", ...).
 	Errors if the type has no entry in `Constants.REQUIRED_BYTES`.
 
 	The result is cached by `slotType` in a weak-key table: a descriptor table is released with the heap that holds it,
@@ -99,9 +101,8 @@ const function resolveType(slotType : any) : TypeIO
 
 	const entry : any = (Constants.REQUIRED_BYTES :: any)[family]
 	assert(entry,`Unknown size for the type "{family}"`)
-
-	--Templates only U8 are available for now (need to implement all types)
-	const write = buffer.writeu8 :: any
+	
+	const write = (Writer :: {[string]: (...any) -> ()})[("write"..name :: string):lower()]
 	const read = function(b: buffer,offset: number,length: number?) : (any,number)
 		return buffer.readu8(b,offset),offset + 1
 	end
@@ -182,7 +183,7 @@ end
 	Performance: the compressed structure is cached per descriptor (the descriptor must not be mutated after its first use).
 	The values are collected first to compute the size, then the buffer is allocated once and filled.
 ]]
-function encode(descriptor : Descriptor,root : {[any]: any}) : (string,buffer)
+export function encode(descriptor : Descriptor,root : {[any]: any}) : (string,Writer.Writer)
 	assert(type(root) == "table","encode expects a table (array or struct) as value")
 	const isStruct = descriptor.Type == "Struct"
 
@@ -216,11 +217,14 @@ function encode(descriptor : Descriptor,root : {[any]: any}) : (string,buffer)
 		Resolver.iterateArray(descriptor :: TypeHelper.Array,root :: {any},collect)
 	end
 
-	const data = buffer.create(size)
+	const data = Writer.init({
+		size = size,
+		autoAllocation = false
+	})
 	local offset = 0
 	for i = 1,count do
 		const info = infos[i]
-		info.write(data,offset,values[i],info.length)
+		info.write(data,values[i],info.length)
 		offset += widths[i]
 	end
 
@@ -233,7 +237,7 @@ end
 	than its parent), so the table exists when the walk reaches it.
 	The offset comes from the readers (they return the new offset), so the dynamic widths need no computation here.
 ]]
-function decode(structure : string,data : buffer) : {[any] : any}
+export function decode(structure : string,data : buffer) : {[any] : any}
 	const heap = heapOf(structure)
 	const records = heap.Records
 	const structs = heap.IsStruct
@@ -301,8 +305,40 @@ function decode(structure : string,data : buffer) : {[any] : any}
 		end
 	end
 
-
 	return root
 end
 
-return {}
+export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
+	const kindOf = Extensions.kindOf(value)
+	const typeKindOf = type(kindOf)
+	if typeKindOf == "string" then
+		const func = (Writer :: {[string]: (...any) -> ()})["write"..(kindOf :: string):lower()]
+		if not func then error(`The kind "{kindOf}" is not supported`) end
+		if not writer then
+			writer = Writer.init({size = 0})
+			func(writer,value)
+			return writer :: T
+		else
+			func(writer,value)
+		end
+	elseif typeKindOf == "table" then
+		if const info = (kindOf :: any).Type then
+		if info == "String" then
+			const t = (kindOf :: any)
+			if not writer then
+				writer = Writer.init({size = 0})
+				Writer.writestring(writer,value)
+				return writer :: T
+			else
+				Writer.writestring(writer,value)
+			end
+		elseif info == "Array" or info == "Struct" then
+			const structure,data = encode(kindOf :: any,value :: {[any] : any})
+			return {Structure = structure,Data = data} :: T
+		end
+		else
+			error(`The kind "{kindOf}" is not supported`)
+		end
+	end
+	error("The kind of the value is not supported")
+end

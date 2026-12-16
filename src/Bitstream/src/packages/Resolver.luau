@@ -31,23 +31,7 @@ export type ArrayHeap = {
 	IsStruct: {boolean},
 }
 
-const ERROR_LIST = {
-	DEEPLY_NESTED_ARRAY = [[
-		A deeply nested array was detected during iteration. Deeply nested arrays (e.g., [ [ [ 10 ] ] ] ) are not supported; 
-		only one level of nesting (e.g., [ [ 10 ] ] ) is supported.
-	]],
-	DEEPLY_NESTED_STRUCT = [[
-		A deeply nested struct was detected during iteration. 
-        Deeply nested structs (e.g., [ Outer = [ Inner = [ Value = 10 ] ] ]) are not supported; 
-        only one level of nesting (e.g., [ Inner = [ Value = 10 ] ]) is supported.
-	]],
-	ITERATE_STRUCT_IN_ARRAY = [[
-		Cannot iterate a struct inside an array.
-	]]
-}
-
 const VALID_PREFIXES : {string} = {"RotationCurveKey","FloatCurveKey","NumberSequence"}
-
 const ROOT_ADDRESS,BASE_ADDRESS = Addresses.ROOT_ADDRESS,Addresses.BASE_ADDRESS
 
 --[[

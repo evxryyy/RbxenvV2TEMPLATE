@@ -1,10 +1,13 @@
 import {
     ByteData
 } from "./TypeHelper";
+type TableKind = "Empty" | "Array" | "Struct" | "Mixed"
 
 interface Utilities {
-    getEquivalentBytesInfoFromNumber(n: number,clampBits? : boolean) : ByteData
     
+    getEquivalentBytesInfoFromNumber(n: number,clampBits? : boolean) : ByteData
+
+    getTableKind(t: Record<string | number,unknown> | unknown[]) : TableKind
     isBool8(bools: boolean[]) : boolean
     isArray(values: unknown[]) : boolean
     isStruct(struct: Record<string,unknown>) : boolean
