@@ -505,7 +505,7 @@ end
 		for i = 1,#src do
 			(dest.Types :: any)[i] = kindOf(src[i])
 		end
-		elseif dest.Type == "Struct" then
+	elseif dest.Type == "Struct" then
 		for name,value in pairs(src) do
 			(dest.Fields :: any)[name] = kindOf(value)
 		end

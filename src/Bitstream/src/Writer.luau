@@ -821,7 +821,7 @@ end
 
 export function writenumberrange(self: Writer,value: NumberRange) : ()
 	if self.enabledSafeMode then self.buffer = ensureCapacity(self.buffer,self.offset,PAYLOAD_LIST.NumberRange,self.autoAllocation) end
-	writevectorf32x2(self.buffer,self.offset,vector.create(value.Min,value.Max))
+	writevectorf32x2(self.buffer,self.offset,vector.create(value.Min,value.Max,0))
 	self.offset += PAYLOAD_LIST.NumberRange
 end
 
