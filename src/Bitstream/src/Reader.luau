@@ -301,11 +301,11 @@ end
 
 type readvectorfunc = (b: buffer,offset: number) -> vector
 
-const readvectorf32x2 : readvectorfunc = (buffer :: any).writevectorf32x2 or function(b: buffer,offset: number)
+const readvectorf32x2 : readvectorfunc = (buffer :: any).readvectorf32x2 or function(b: buffer,offset: number)
 	return vector.create(buffer.readf32(b,offset),buffer.readf32(b,offset + 4))
 end
 
-const readvectorf32x3 : readvectorfunc = (buffer :: any).writevectorf32x3 or function(b: buffer,offset: number)
+const readvectorf32x3 : readvectorfunc = (buffer :: any).readvectorf32x3 or function(b: buffer,offset: number)
 	return vector.create(buffer.readf32(b,offset),buffer.readf32(b,offset + 4),buffer.readf32(b,offset + 8))
 end
 
@@ -551,7 +551,7 @@ export function readrotationcurvekey(b: buffer,offset: number) : RotationCurveKe
 	const t,cf,enum = buffer.readf32(b,offset),readcframef64(b,offset + 4),readenum(b,offset + 52)
 	const rotKey = RotationCurveKey.new(t,cf,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 54)
+		const tangents = readvector2float32(b,offset + 54)
 		rotKey.LeftTangent = tangents.X
 		rotKey.RightTangent = tangents.Y
 	end
@@ -563,31 +563,31 @@ export function readrotationcurvekeyquaternion(b: buffer,offset: number) : Rotat
 	const t,cf,enum = buffer.readf32(b,offset),readcframequaternion(b,offset + 4),readenum(b,offset + 32)
 	const rotKey = RotationCurveKey.new(t,cf,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 34)
+		const tangents = readvector2float32(b,offset + 34)
 		rotKey.LeftTangent = tangents.X
 		rotKey.RightTangent = tangents.Y
 	end
 	return rotKey
 end
 
-export function readrotationcurvekeyf24(b: buffer,offset: number) : RotationCurveKey
+export function readrotationcurvekeycframef24(b: buffer,offset: number) : RotationCurveKey
 	if enabledSafeMode then assert(ensureReadable(b,offset,4),OUT_OF_BOUNDS_ERROR:format(4,offset,buffer.len(b))) end
 	const t,cf,enum = buffer.readf32(b,offset),readcframef24(b,offset + 4),readenum(b,offset + 22)
 	const rotKey = RotationCurveKey.new(t,cf,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 24)
+		const tangents = readvector2float32(b,offset + 24)
 		rotKey.LeftTangent = tangents.X
 		rotKey.RightTangent = tangents.Y
 	end
 	return rotKey
 end
 
-export function readrotationcurvekeyf32(b: buffer,offset: number) : RotationCurveKey
+export function readrotationcurvekeycframef32(b: buffer,offset: number) : RotationCurveKey
 	if enabledSafeMode then assert(ensureReadable(b,offset,4),OUT_OF_BOUNDS_ERROR:format(4,offset,buffer.len(b))) end
 	const t,cf,enum = buffer.readf32(b,offset),readcframef32(b,offset + 4),readenum(b,offset + 28)
 	const rotKey = RotationCurveKey.new(t,cf,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 30)
+		const tangents = readvector2float32(b,offset + 30)
 		rotKey.LeftTangent = tangents.X
 		rotKey.RightTangent = tangents.Y
 	end
@@ -599,7 +599,7 @@ export function readrotationcurvekeyquantized(b: buffer,offset: number) : Rotati
 	const t,cf,enum = buffer.readf32(b,offset),readcframequantized(b,offset + 4),readenum(b,offset + 16)
 	const rotKey = RotationCurveKey.new(t,cf,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 18)
+		const tangents = readvector2float32(b,offset + 18)
 		rotKey.LeftTangent = tangents.X
 		rotKey.RightTangent = tangents.Y
 	end
@@ -611,7 +611,7 @@ export function readfloatcurvekey(b: buffer,offset: number) : FloatCurveKey
 	const t,v,enum = buffer.readf32(b,offset),buffer.readf64(b,offset + 4),readenum(b,offset + 12)
 	const floatKey = FloatCurveKey.new(t,v,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 14)
+		const tangents = readvector2float32(b,offset + 14)
 		floatKey.LeftTangent = tangents.X
 		floatKey.RightTangent = tangents.Y
 	end
@@ -623,7 +623,7 @@ export function readfloatcurvekeyf24(b: buffer,offset: number) : FloatCurveKey
 	const t,v,enum = buffer.readf32(b,offset),customReaders.readf24(b,offset + 4),readenum(b,offset + 7)
 	const floatKey = FloatCurveKey.new(t,v,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 9)
+		const tangents = readvector2float32(b,offset + 9)
 		floatKey.LeftTangent = tangents.X
 		floatKey.RightTangent = tangents.Y
 	end
@@ -636,7 +636,7 @@ export function readfloatcurvekeyf32(b: buffer,offset: number) : FloatCurveKey
 	const data,enum = readvectorf32x2(b,offset),readenum(b,offset + 8)
 	const floatKey = FloatCurveKey.new(data.x,data.y,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 14)
+		const tangents = readvector2float32(b,offset + 14)
 		floatKey.LeftTangent = tangents.X
 		floatKey.RightTangent = tangents.Y
 	end
@@ -648,7 +648,7 @@ export function readfloatcurvekeyf16(b: buffer,offset: number) : FloatCurveKey
 	const t,v,enum = buffer.readf32(b,offset),customReaders.readf16(b,offset + 4),readenum(b,offset + 6)
 	const floatKey = FloatCurveKey.new(t,v,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2(b,offset + 8)
+		const tangents = readvector2float32(b,offset + 8)
 		floatKey.LeftTangent = tangents.X
 		floatKey.RightTangent = tangents.Y
 	end

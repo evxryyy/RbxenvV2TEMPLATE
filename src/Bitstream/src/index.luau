@@ -2,6 +2,7 @@
 --!native
 --!optimize 2
 
+const Reader = require("./Reader")
 const Writer = require("./Writer")
 const Extensions = require("./packages/Extensions")
 const Constants = require("./packages/Constants")
@@ -20,7 +21,7 @@ type TypeIO = {
 	fixed : number?,  -- fixed width in bytes
 	sizeOf : SizeFunction?, -- dynamic width, depends on the value (and on the option)
 	write : (b: Writer.Writer,value : any,length : number?) -> (),
-	read : (b : buffer,offset : number,length : number?) -> (any,number),
+	read : (b : buffer,offset : number,length : number?) -> any,
 }
 
 --[[
@@ -98,14 +99,12 @@ const function resolveType(slotType : any) : TypeIO
 	end
 
 	const name = (option and option ~= "Normal") and family .. option or family
-
+	
 	const entry : any = (Constants.REQUIRED_BYTES :: any)[family]
 	assert(entry,`Unknown size for the type "{family}"`)
 	
 	const write = (Writer :: {[string]: (...any) -> ()})[("write"..name :: string):lower()]
-	const read = function(b: buffer,offset: number,length: number?) : (any,number)
-		return buffer.readu8(b,offset),offset + 1
-	end
+	const read = (Reader :: {[string]: (...any) -> any})[("read"..name :: string):lower()]
 	assert(write and read,`Unsupported type "{name}": Component.write{name} and Component.read{name} are required`)
 
 	const info : TypeIO = {
@@ -268,11 +267,13 @@ export function decode(structure : string,data : buffer) : {[any] : any}
 						-- count pattern on a field: a table of `count` values
 						const list : {any} = table.create(count)
 						for k = 1,count do
-							list[k],offset = info.read(data,offset,info.length)
+							list[k] = info.read(data,offset,info.length)
+							offset += widthOf(info,list[k])
 						end
 						values[key] = list
 					else
-						values[key],offset = info.read(data,offset,info.length)
+						values[key] = info.read(data,offset,info.length)
+						offset += widthOf(info,values[key])
 					end
 				end
 			end
@@ -293,11 +294,13 @@ export function decode(structure : string,data : buffer) : {[any] : any}
 					if count then
 						-- count pattern in an array: `count` consecutive values
 						for _ = 1,count do
-							values[index],offset = info.read(data,offset,info.length)
+							values[index] = info.read(data,offset,info.length)
+							offset += widthOf(info,values[index])
 							index += 1
 						end
 					else
-						values[index],offset = info.read(data,offset,info.length)
+						values[index] = info.read(data,offset,info.length)
+						offset += widthOf(info,values[index])
 						index += 1
 					end
 				end

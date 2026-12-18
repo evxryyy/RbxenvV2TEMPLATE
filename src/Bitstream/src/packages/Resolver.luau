@@ -183,7 +183,7 @@ const function slotToken(slot : HeapSlot) : string
 		const descriptor = slotType :: TypeHelper.BitstreamTableType
 		token = descriptor.Type
 		if descriptor.Option ~= nil and descriptor.Option ~= "Normal" then token ..= (descriptor.Option :: any) end;
-		if descriptor.Length == nil then token ..= `({descriptor.Length})` :: any end;
+		if descriptor.Length ~= nil then token ..= `({descriptor.Length})` :: any end;
 	else
 		token = slotType :: string
 	end
@@ -206,8 +206,9 @@ end
 	end
 
 	if const prefix = getPrefixPart(name) ~= "" then
+		const prefixStr = getPrefixPart(name)
 		const option = getTechnicalPart(name)
-		return {Type = {Type = prefix,Option = (option == "") and "Normal" or option} :: any,Count = count}
+		return {Type = {Type = prefixStr,Option = (option == "") and "Normal" or option} :: any,Count = count}
 	end
 
 	return {Type = (name :: unknown) :: TypeHelper.BitstreamTypeNames,Count = count}
