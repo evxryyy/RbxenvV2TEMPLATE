@@ -345,3 +345,31 @@ export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
 	end
 	error("The kind of the value is not supported")
 end
+
+export function shrink(writer: Writer.Writer) : ()
+	if buffer.len(writer.buffer) <= writer.offset then return end
+	const b = buffer.create(writer.offset)
+	if writer.offset > 0 then buffer.copy(b,0,writer.buffer,0,writer.offset) end
+	writer.buffer = b
+	writer.size = writer.offset
+end
+
+export function getRemainingSpace(writer: Writer.Writer) : number
+	return buffer.len(writer.buffer) - writer.offset
+end
+
+export function getBufferSize(writer: Writer.Writer) : number
+	return buffer.len(writer.buffer)
+end
+
+export function clearbuffer(writer: Writer.Writer) : ()
+	writer.buffer = buffer.create(buffer.len(writer.buffer))
+	writer.offset = 0
+	writer.size = buffer.len(writer.buffer)
+end
+
+export function copyfrom(writer: Writer.Writer) : buffer
+	const copy = buffer.create(writer.offset)
+	buffer.copy(copy,0,writer.buffer,0,writer.offset)
+	return copy
+end
