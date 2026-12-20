@@ -2,7 +2,7 @@
   "name": "@rbxts/bitstream",
   "version": "4.0.0",
   "description": "",
-  "main": "out/init.lua",
+  "main": "out/index.luau",
   "scripts": {
     "build": "rbxtsc",
     "watch": "rbxtsc -w",
