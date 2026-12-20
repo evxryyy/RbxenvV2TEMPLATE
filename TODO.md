@@ -1,16 +1,25 @@
 # RbxEnv v2.0 — TODO
 
-I'm currently focusing on Bitstream: improving its documentation, making the framework more stable and maintainable, and checking that its supported types work correctly from both Luau and roblox-ts.
+I'm currently focusing on Bitstream. The current Luau and roblox-ts test suites both pass, and I'm continuing to improve the documentation and maintain the framework as it evolves.
 
 This is a working checklist, not a release schedule. I'll update it as changes are completed and validated.
 
-## Completed
+## Completed — tests and bug fixes
 
-- [x] Validate the current reader test cases in Roblox Studio: 175 passed, 0 failed.
-- [x] Fix the negative F16 encoding and NaN decoding issues found during testing.
-- [x] Correct the CFrame precision tolerances and Region3 comparisons in the reader tests.
+- [x] Validate the native Roblox Luau reader suite in Studio: 175 passed, 0 failed.
+- [x] Validate the TypeScript / roblox-ts integration suite in Studio: 424 passed, 0 failed.
+- [x] Test writers and readers across the currently supported types covered by the suites, excluding the removed Color3 and ColorSequence variants.
+- [x] Check boundary values, non-zero offsets, precision tolerances, and out-of-bounds reads in the current test cases.
+- [x] Test SchemaBuilder Array/Struct descriptors, nested schemas, count patterns, and `encode`/`decode` round-trips.
+- [x] Validate the `.d.ts` declarations in a consuming roblox-ts project and fix the issues found, including implicit `self` arguments in Enumeration calls.
+- [x] Correct signed I24 decoding and negative F16 encoding/NaN decoding.
+- [x] Fix multi-value F24 writes, CFrameF32 offsets, Cubic curve-key tangent offsets, and count-pattern serialization.
+- [x] Correct the CFrame precision tolerances and Region3 comparisons in the tests.
+- [x] Fix the package entry point so roblox-ts imports the index ModuleScript rather than its parent folder.
+- [x] Remove UTF-8 BOMs and add automatic cleanup during build and packaging.
+- [x] Build, pack, install, and validate the local package in Roblox Studio.
 
-These results are a useful checkpoint. They don't mean every edge case or every integration has already been tested.
+All bugs identified by these test runs have been addressed. Zero failures in these suites is a validation checkpoint, not a guarantee that every possible edge case has been covered.
 
 ## Documentation
 
@@ -21,28 +30,15 @@ I want the Bitstream documentation to be easier to follow, whether you're discov
 - [ ] Explain offsets, string lengths, and precision differences where they affect usage.
 - [ ] Add practical examples that help people get started and avoid common mistakes.
 
-## Framework stability and maintainability
+## Ongoing maintenance
 
-I'm continuing work on Bitstream itself, with a focus on reliable behavior and code that's straightforward to understand and maintain.
-
-- [ ] Continue reviewing and improving the framework's implementation.
-- [ ] Investigate any remaining issues with reading or writing supported types.
-- [ ] Keep fixes focused and add regression cases when a bug is found.
-- [ ] Keep the implementation, public declarations, and examples consistent as the framework evolves.
-
-## Test coverage and roblox-ts compatibility
-
-I want to check more than whether a package builds: its values and behavior need to stay correct when used in a real project.
-
-- [ ] Expand reading and writing test cases across all supported types.
-- [ ] Check boundary values, non-zero offsets, and lossy-format precision where relevant.
-- [ ] Test the roblox-ts side and `.d.ts` declarations in a consuming project.
-- [ ] Verify iteration, reading, and writing work correctly without type or runtime mismatches.
-- [ ] Build and pack a local version, then validate it in Roblox Studio before proposing a release.
+- [ ] Continue reviewing Bitstream for stability, performance, and maintainability.
+- [ ] Extend regression coverage when new features or bugs are introduced.
+- [ ] Keep the implementation, public declarations, and documentation consistent as the framework evolves.
 
 ## How you can help
 
-Contributions to these tasks are welcome. Documentation corrections, small test cases, and reproducible bug reports are all useful—you don't need to make a large framework change to contribute.
+Contributions are welcome, including documentation corrections, additional test cases, and reproducible bug reports. You don't need to make a large framework change to help.
 
 If you find a problem, please include the type involved, a minimal example, the expected result, and the actual result. For a larger task, open an issue or discuss it with me first so we can avoid duplicated work.
 

@@ -123,11 +123,20 @@ Check both compilation and behavior in Roblox Studio. Please don't commit genera
 
 ### Runtime tests
 
-The latest reader test run in Roblox Studio passed 175 tests with 0 failures. I'm using that as a checkpoint, not a guarantee that every possible input and edge case has been covered.
+I've validated both test suites in Roblox Studio:
+
+| Test suite | Passed | Failed |
+| --- | --- | --- |
+| Native Roblox Luau reader tests | 175 | 0 |
+| TypeScript / roblox-ts integration tests | 424 | 0 |
+
+The roblox-ts suite covers writers, readers, SchemaBuilder, and `encode`/`decode`, including nested schemas, count patterns, boundary values, non-zero offsets, and precision checks. All bugs identified by these test runs have been fixed, and both suites now complete with zero failures.
+
+These results validate the scenarios covered by the suites; they aren't a guarantee that every possible input or integration is bug-free.
 
 Bitstream tests and notes are in `_test_/Bitstream/`. Roblox-dependent tests need to run in Studio, not Node.js. When adding or fixing a type, please include a test that checks the value written and the value read back, with an appropriate precision tolerance where the format is lossy.
 
-I'm also continuing validation on the roblox-ts side so the declarations and runtime behavior stay consistent, including iteration, reading, and writing across supported types.
+I've also tested the local package in a consuming roblox-ts project, checking the `.d.ts` declarations against runtime behavior. I'll keep extending regression coverage as Bitstream evolves.
 
 ## Contributing
 
