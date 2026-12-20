@@ -42,7 +42,6 @@ const MAPPED_TYPES = {
 const buf = buffer.create(4)
 
 -- Fixed numbers (used for big-endian manual packing etc..)
-const fNaN = 0x7E00 -- 32_256 (used for NaN in float16)
 const fInfinity = 0x7C00 -- 31_744 (used for infinity in float16)
 const fSubNormal = 0x03FF -- 1023 (used for subnormals in float16)
 const f31bit = 0x1F -- 31 (used for 31 bit fixed numbers)
@@ -141,7 +140,6 @@ end
 	FP/16 / Half-precision floating-point format (1-5-10).
 	
 	NaN/Inf are supported and directly returned as NaN or huge
-	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
 	
 	example: 
 		const uint = Extensions.toFloat16(3.14) 
@@ -156,6 +154,8 @@ export function toFloat16(value : number) : (number,number,number,number)
 	local sign,mantissa,exponent = 0,0,0
 	if(value < 0) then
 		sign = 1; value = -value
+	end
+	if (value ~= value) then exponent = 31; mantissa = 512;
 	elseif (value ~= value) then exponent = 31; mantissa = 512;
 	elseif (value == math.huge) then exponent = 31;
 	elseif (value == 0) then return 0,sign,0,0;
@@ -178,7 +178,6 @@ end
 	FP16 / Half-precision floating-point format (1-5-10).
 	
 	NaN/Inf are supported and directly returned as NaN or huge
-	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
 	
 	example: 
 		const uint = Extensions.toFloat16(3.14) 
@@ -206,7 +205,7 @@ export function decodeF16(buff : buffer,offset : number) : number
 		if(mantissa == 0) then
 			return if(sign == 0) then math.huge else -math.huge;
 		else
-			return fNaN;
+			return 0/0;
 		end
 	end
 	const value = (1 + mantissa / 1024) * (2 ^ (exponent - f15bit))

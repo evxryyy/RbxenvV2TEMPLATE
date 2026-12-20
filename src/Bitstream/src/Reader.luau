@@ -26,7 +26,7 @@ const customReaders = {
 			bit32.lshift(buffer.readu8(b,offset + 1),8),
 			buffer.readu8(b,offset + 2)
 		)
-		if value >= 128 then value -= 16_777_216 end
+		if value >= 8_388_608 then value -= 16_777_216 end
 		return value
 	end,
 	readi40 = function(b: buffer,offset: number) : number
