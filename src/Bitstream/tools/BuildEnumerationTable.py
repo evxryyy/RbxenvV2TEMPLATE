@@ -43,7 +43,7 @@ def showLuauFormat() -> None:
     index = 0
     for name in TYPE_NAMES:
         TYPES[f'[\"{name}\"]'] = hex(index)
-    index += 1
+        index += 1
     
     TYPES_STR : str = str(TYPES).replace("{",'\n\t').replace(":"," =").replace('\'',"").replace(',',',\n\t').replace('}','\n}')
 
