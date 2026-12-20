@@ -188,7 +188,7 @@ const function slotToken(slot : HeapSlot) : string
 		token = slotType :: string
 	end
 	const count = slot.Count
-	if count then token ..= `{count}` end
+	if count then token ..= `:{count}` end
 	return token
 
 end
