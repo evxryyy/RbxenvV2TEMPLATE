@@ -1,4 +1,4 @@
-﻿declare namespace Writer {
+declare namespace Writer {
     export type Writer = {
         buffer: buffer,
         size: number,

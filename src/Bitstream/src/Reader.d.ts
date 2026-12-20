@@ -1,4 +1,4 @@
-﻿declare namespace Reader {
+declare namespace Reader {
     export let enabledSafeMode: boolean;
     export const OUT_OF_BOUNDS_ERROR: string;
 

@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 
 const Extensions = require("./Extensions")
 

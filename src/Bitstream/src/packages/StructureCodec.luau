@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 --!native
 --!optimize 2
 
