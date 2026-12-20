@@ -636,7 +636,7 @@ export function readfloatcurvekeyf32(b: buffer,offset: number) : FloatCurveKey
 	const data,enum = readvectorf32x2(b,offset),readenum(b,offset + 8)
 	const floatKey = FloatCurveKey.new(data.x,data.y,enum :: Enum.KeyInterpolationMode)
 	if enum == Enum.KeyInterpolationMode.Cubic then
-		const tangents = readvector2float32(b,offset + 14)
+		const tangents = readvector2float32(b,offset + 10)
 		floatKey.LeftTangent = tangents.X
 		floatKey.RightTangent = tangents.Y
 	end

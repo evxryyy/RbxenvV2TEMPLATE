@@ -117,11 +117,13 @@ const customBuffer = table.freeze({
 		buffer.writeu8(self.buffer,self.offset + 2,bit32.extract(fp24,0,8))
 	end,
 	writemanyf24 = function(self: Writer,values: {number})
+		local offset = self.offset
 		for i = 1,#values do
 			const encode = encodef24(values[i])
-			buffer.writeu8(self.buffer,self.offset,bit32.extract(encode,16,8))
-			buffer.writeu8(self.buffer,self.offset + 1,bit32.extract(encode,8,8))
-			buffer.writeu8(self.buffer,self.offset + 2,bit32.extract(encode,0,8))
+			buffer.writeu8(self.buffer,offset,bit32.extract(encode,16,8))
+			buffer.writeu8(self.buffer,offset + 1,bit32.extract(encode,8,8))
+			buffer.writeu8(self.buffer,offset + 2,bit32.extract(encode,0,8))
+			offset += 3
 		end
 	end,
 })
@@ -519,7 +521,7 @@ export function writecframef32(self: Writer,value: CFrame) : ()
 	end
 	const pos = value.Position
 	writevectorf32x3(self.buffer,self.offset,vector.create(pos.X,pos.Y,pos.Z))
-	writevectorf32x3(self.buffer,self.offset,vector.create(value:ToEulerAnglesXYZ()))
+	writevectorf32x3(self.buffer,self.offset + 12,vector.create(value:ToEulerAnglesXYZ()))
 	self.offset += PAYLOAD_LIST.CFrameF32
 end
 
@@ -688,7 +690,7 @@ export function writerotationcurvekeyquaternion(self: Writer,value: RotationCurv
 	buffer.writeu16(self.buffer,self.offset + 32,Constants.EnumItemIndex[value.Interpolation])
 	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
 		const left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
-		writevectorf32x2(self.buffer,self.offset + 36,vector.create(left,right,0))
+		writevectorf32x2(self.buffer,self.offset + 34,vector.create(left,right,0))
 	end
 	self.offset += size
 end
@@ -746,7 +748,7 @@ export function writerotationcurvekeyquantized(self: Writer,value: RotationCurve
 	buffer.writeu16(self.buffer,self.offset + 16,Constants.EnumItemIndex[value.Interpolation])
 	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
 		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
-		writevectorf32x2(self.buffer,self.offset,vector.create(left,right,0))
+		writevectorf32x2(self.buffer,self.offset + 18,vector.create(left,right,0))
 	end
 	self.offset += size
 end
