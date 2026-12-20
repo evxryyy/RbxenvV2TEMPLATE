@@ -1,3 +1,7 @@
+--!strict
+--!native
+--!optimize
+
 const Reader = require("./Reader")
 const Writer = require("./Writer")
 const Extensions = require("./packages/Extensions")
