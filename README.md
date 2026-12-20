@@ -123,7 +123,7 @@ Check both compilation and behavior in Roblox Studio. Please don't commit genera
 
 ### Runtime tests
 
-The latest reader test run in Roblox Studio passed 75 tests with 0 failures. I'm using that as a checkpoint, not a guarantee that every possible input and edge case has been covered.
+The latest reader test run in Roblox Studio passed 175 tests with 0 failures. I'm using that as a checkpoint, not a guarantee that every possible input and edge case has been covered.
 
 Bitstream tests and notes are in `_test_/Bitstream/`. Roblox-dependent tests need to run in Studio, not Node.js. When adding or fixing a type, please include a test that checks the value written and the value read back, with an appropriate precision tolerance where the format is lossy.
 

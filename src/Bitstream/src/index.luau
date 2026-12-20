@@ -1,6 +1,6 @@
 --!strict
 --!native
---!optimize 2
+--!optimize
 
 const Reader = require("./Reader")
 const Writer = require("./Writer")
