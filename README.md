@@ -17,7 +17,6 @@ I'm keeping the source, declarations, documentation, and tests together so chang
 | `src/` | Luau frameworks and modules, alongside their roblox-ts `.d.ts` declarations. |
 | `src/Bitstream/` | The Bitstream package, its build configuration, and its tools. |
 | `docs/` | The documentation website, built with React, Vite, TypeScript, and Tailwind CSS. |
-| `_test_/Bitstream/` | Bitstream test scripts and earlier development notes. |
 | `TODO.md` | The current priorities and a checklist you can contribute to. |
 
 Bitstream is the framework currently present here. I'm prioritizing a reliable implementation, clear documentation, and useful tests rather than treating the current state as a finished release.
@@ -134,7 +133,7 @@ The roblox-ts suite covers writers, readers, SchemaBuilder, and `encode`/`decode
 
 These results validate the scenarios covered by the suites; they aren't a guarantee that every possible input or integration is bug-free.
 
-Bitstream tests and notes are in `_test_/Bitstream/`. Roblox-dependent tests need to run in Studio, not Node.js. When adding or fixing a type, please include a test that checks the value written and the value read back, with an appropriate precision tolerance where the format is lossy.
+I keep the Bitstream tests and notes in the API documentation. It isn't public yet, so these materials aren't currently available to view.
 
 I've also tested the local package in a consuming roblox-ts project, checking the `.d.ts` declarations against runtime behavior. I'll keep extending regression coverage as Bitstream evolves.
 
