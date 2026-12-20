@@ -1,0 +1,3 @@
+# UTF-8 without BOM: a leading U+FEFF can break Luau parsing in Studio.
+[*.{lua,luau,ts}]
+charset = utf-8

@@ -4,7 +4,11 @@
   "description": "",
   "main": "out/index.luau",
   "scripts": {
+    "prebuild": "node tools/StripUtf8Bom.cjs",
     "build": "rbxtsc",
+    "postbuild": "node tools/StripUtf8Bom.cjs out",
+    "prepack": "node tools/StripUtf8Bom.cjs",
+    "test:bom": "node --test tools/StripUtf8Bom.test.cjs",
     "watch": "rbxtsc -w",
     "prepublishOnly": "npm run build"
   },
