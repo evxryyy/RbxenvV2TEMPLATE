@@ -92,30 +92,30 @@ interface SchemaBuilder {
     ECP : "",
     Configuration : { EnableTypeVerification : true, }
     
-    Int<T extends ValidSignedIntegerBits>(spec : T) : Int
-    Uint<T extends ValidUnsignedIntegerBits>(spec : T) : Uint
-    Float<T extends ValidFloatBits>(spec : T) : Float
-    String<T extends number | string>(spec : T,len : number) : String
+    Int<T extends ValidSignedIntegerBits>(this: void, spec : T) : Int
+    Uint<T extends ValidUnsignedIntegerBits>(this: void, spec : T) : Uint
+    Float<T extends ValidFloatBits>(this: void, spec : T) : Float
+    String<T extends number | string>(this: void, spec : T,len : number) : String
     
-    RbxType<S extends BitstreamTypeNames>(spec : S) : BitstreamTypeNames
+    RbxType<S extends BitstreamTypeNames>(this: void, spec : S) : BitstreamTypeNames
     
-    RotationCurveKey<T extends number | string>(spec : T,option : RotationCurveKeyOption) : RotationCurveKey
-    FloatCurveKey<T extends number | string>(spec : T,option : FloatCurveKeyOption) : FloatCurveKey
-    ColorSequence<T extends number | string>(spec : T,option : ColorSequenceOption) : ColorSequence
-    NumberSequence<T extends number | string>(spec : T,option : NumberSequenceOption) : NumberSequence
+    RotationCurveKey<T extends number | string>(this: void, spec : T,option : RotationCurveKeyOption) : RotationCurveKey
+    FloatCurveKey<T extends number | string>(this: void, spec : T,option : FloatCurveKeyOption) : FloatCurveKey
+    ColorSequence<T extends number | string>(this: void, spec : T,option : ColorSequenceOption) : ColorSequence
+    NumberSequence<T extends number | string>(this: void, spec : T,option : NumberSequenceOption) : NumberSequence
     
-    Array<T extends unknown>(array : UncompiledArray) : Array
-    Struct<T extends unknown>(struct : UncompiledStruct) : Struct
+    Array<T extends unknown>(this: void, array : UncompiledArray) : Array
+    Struct<T extends unknown>(this: void, struct : UncompiledStruct) : Struct
     
-    ["Dictionary"]: Struct
+    ["Dictionary"]: SchemaBuilder["Struct"]
 }
 
 interface Enumeration {
     BitstreamEnumeration : BitstreamEnumeration;
     SchemaBuilder : SchemaBuilder;
 
-    fromValue(n: number): keyof BitstreamEnumeration;
-    ChangeRuntimeVerificationState(state: boolean): void;
+    fromValue(this: void, n: number): keyof BitstreamEnumeration;
+    ChangeRuntimeVerificationState(this: void, state: boolean): void;
 }
 
 declare const Enumeration: Enumeration;
