@@ -17,7 +17,7 @@ python src/Bitstream/tools/BuildEnumerationTable.py --help
 # Print the TypeScript interface
 python src/Bitstream/tools/BuildEnumerationTable.py --ts
 
-# Print the Luau table — read the warning below before using its output
+# Print the Luau table
 python src/Bitstream/tools/BuildEnumerationTable.py --luau
 
 # Print both formats, separated by a divider
@@ -25,19 +25,6 @@ python src/Bitstream/tools/BuildEnumerationTable.py
 ```
 
 `--luau` and `--ts` are mutually exclusive. The script only prints to the terminal: it does not edit the framework, build the package, or validate the generated tables against the source files.
-
-## Current warning: Luau output
-
-The current `showLuauFormat()` implementation increments `index` after the loop instead of inside it. As a result, every generated Luau entry receives `0x0`:
-
-```lua
-["I8"] = 0x0,
-["I16"] = 0x0,
-```
-
-Do not paste this output into `Enumeration.luau`. The default command includes the same affected Luau output. The TypeScript mode increments the counter inside its loop and produces sequential IDs, but its output should still be reviewed against the runtime table.
-
-Before relying on Luau generation, the generator needs a separate fix and verification that both modes produce identical name-to-ID mappings. This guide documents the existing behavior; it does not change the script.
 
 ## How IDs are assigned
 
@@ -61,7 +48,7 @@ The list includes tags such as Color3 and ColorSequence. A tag being present doe
 
 1. Review `TYPE_NAMES` in `BuildEnumerationTable.py`. Append new names rather than reordering existing entries if existing IDs must remain stable.
 2. Generate the TypeScript output with `--ts` and review the IDs.
-3. After the Luau generator warning above has been resolved, generate and review the Luau output too.
+3. Generate the Luau output with `--luau` and verify that both formats use the same name-to-ID mapping.
 4. Update only the relevant table/interface in:
    - [`../src/packages/Enumeration.luau`](../src/packages/Enumeration.luau): `Enumeration.BitstreamEnumeration`.
    - [`../src/packages/Enumeration.d.ts`](../src/packages/Enumeration.d.ts): `interface BitstreamEnumeration`.
@@ -80,7 +67,6 @@ The two Python generators have separate `TYPE_NAMES` lists. Updating one does no
 
 - If `python` is not recognized, try `py` on Windows and verify your Python installation.
 - If the script cannot be found, run the commands from the repository root or adjust the path.
-- If every Luau ID is `0x0`, this is the generator issue described above, not a terminal or hexadecimal-display problem.
 - If the generated names differ from the runtime, compare the lists before copying anything. Do not replace the full module with generated output.
 
 [Back to tools](README.md)
