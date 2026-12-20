@@ -6,7 +6,7 @@ This is a working checklist, not a release schedule. I'll update it as changes a
 
 ## Completed
 
-- [x] Validate the current reader test cases in Roblox Studio: 75 passed, 0 failed.
+- [x] Validate the current reader test cases in Roblox Studio: 175 passed, 0 failed.
 - [x] Fix the negative F16 encoding and NaN decoding issues found during testing.
 - [x] Correct the CFrame precision tolerances and Region3 comparisons in the reader tests.
 
