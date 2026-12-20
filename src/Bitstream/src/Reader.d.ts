@@ -83,8 +83,8 @@
     // RotationCurveKey
     export function readrotationcurvekey(b: buffer,offset: number) : RotationCurveKey
     export function readrotationcurvekeyquaternion(b: buffer,offset: number) : RotationCurveKey
-    export function readrotationcurvekeyf24(b: buffer,offset: number) : RotationCurveKey
-    export function readrotationcurvekeyf32(b: buffer,offset: number) : RotationCurveKey
+    export function readrotationcurvekeycframef24(b: buffer,offset: number) : RotationCurveKey
+    export function readrotationcurvekeycframef32(b: buffer,offset: number) : RotationCurveKey
     export function readrotationcurvekeyquantized(b: buffer,offset: number) : RotationCurveKey
     
     // FloatCurveKey
@@ -108,3 +108,5 @@
     export function readnumbersequencef24(b: buffer,offset: number) : NumberSequence
     export function readnumbersequencef64(b: buffer,offset: number) : NumberSequence
 }
+
+export = Reader;

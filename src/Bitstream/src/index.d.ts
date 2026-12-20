@@ -16,3 +16,5 @@ declare namespace Bitstream {
     export function clearbuffer(writer: Writer.Writer) : void
     export function copyfrom(writer: Writer.Writer) : buffer
 }
+
+export = Bitstream;

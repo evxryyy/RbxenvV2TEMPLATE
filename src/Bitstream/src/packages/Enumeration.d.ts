@@ -1,5 +1,5 @@
 import {
-    Int, Uint, Float,
+    Int, Uint, Float, String,
     RotationCurveKey, FloatCurveKey,
     ColorSequence, NumberSequence,
     
