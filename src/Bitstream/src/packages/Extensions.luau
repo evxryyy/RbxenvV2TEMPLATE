@@ -7,9 +7,9 @@ const ROBLOX_TYPES = {
 	["Enum"] = "EnumItem",
 	["PrefixedString"] = "string",["String"] = "string",
 	["RectFloat32"] = "Rect",["RectFloat24"] = "Rect",
-	["CFrameF24"] = "CFrame",["CFrameF32"] = "CFrameF32",["CFrameF64"] = "CFrameF64",["CFrameQuantized"] = "CFrameQuantized",["CFrameQuaternion"] = "CFrame",
+	["CFrameF24"] = "CFrame",["CFrameF32"] = "CFrame",["CFrameF64"] = "CFrame",["CFrameQuantized"] = "CFrame",["CFrameQuaternion"] = "CFrame",
 	["Vector3float24"] = "Vector3",["Vector3float32"] = "Vector3",["Vector3int16"] = "Vector3",["Vector3uint16"] = "Vector3",
-	["Vector2float24"] = "Vector2",["Vector2float32"] = "Vector2",["Vector2int16"] = "Vector2",["Vector2uint16"] = "Vector3",
+	["Vector2float24"] = "Vector2",["Vector2float32"] = "Vector2",["Vector2int16"] = "Vector2",["Vector2uint16"] = "Vector2",
 	["Region3CFrameF24"] = "Region3",["Region3CFrameF32"] = "Region3",["Region3Quantized"] = "Region3",["Region3Quaternion"] = "Region3",
 	["NumberRangeF16"] = "NumberRange",["NumberRangeF24"] = "NumberRange",["NumberRangeF64"] = "NumberRange"
 }
@@ -82,13 +82,13 @@ end
 	
 	example: 
 		const axis,number = workspace.Baseplate.CFrame:ToAxisAngle()
-		print(Extensions.axisAngleToQuaterion(axis,number)) -- {x =  0,y = 0 z = 0 w = 1}
+		print(Extensions.axisAngleToQuaternion(axis,number)) -- {x =  0,y = 0 z = 0 w = 1}
 		
 	@returns : {x : number, y : number, z : number, w : number}
 	The converted quaternion.
 ]]
 @native
-export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper.Quaternion
+export function axisAngleToQuaternion(axis : Vector3,angle : number) : TypeHelper.Quaternion
 	const halfAngle = angle / 2
 	const s = math.sin(halfAngle)
 	const c = math.cos(halfAngle)
@@ -241,7 +241,7 @@ export function bitstreamTypesToLiteralTypes(typeName : string) : string
 		return rbxlType
 	end
 	const symbol = string.sub(typeName,1,1)
-	const isOnly3Letters = (#typeName == 3)
+	const isOnly3Letters = (#typeName <= 3)
 	if (symbol == "U" or symbol == "I" or symbol == "F") and isOnly3Letters then
 		return "number"
 	elseif symbol == "B" then
@@ -476,11 +476,11 @@ export function kindOf<T>(value: any) : T
 	if t == "userdata" then t = typeof(value) end
 	if t == "number" then
 		const data = Utilities.getEquivalentBytesInfoFromNumber(value :: number,true)
-		if(data.isUnsigned) then
-			return ("U"..data.bits) :: T
-		elseif(value % 1 ~= 0) then
+		if(value % 1 ~= 0) then
 			if(data.bits < 32 and data.bits > 64) then data.bits = 32 end
 			return ("F"..data.bits) :: T
+		elseif(data.isUnsigned) then
+			return ("U"..data.bits) :: T
 		end
 		return ("I"..data.bits) :: T
 	elseif t == "boolean" then return "Bool1" :: T;

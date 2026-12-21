@@ -237,7 +237,7 @@ end
 
 				const pointer = slot.Pointer
 				if pointer then
-					assert(type(value == "table"),`The field "{key}" expects a table (nested array or struct)`)
+					assert(type(value) == "table",`The field "{key}" expects a table (nested array or struct)`)
 					valuesOf[pointer + 1] = value
 				else
 					const typeName = slot.Type :: TypeHelper.BitstreamTypeNames

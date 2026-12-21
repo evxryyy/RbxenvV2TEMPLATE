@@ -36,42 +36,54 @@ type TableKind = "Empty" | "Array" | "Struct" | "Mixed"
 end
 
 @native function getBytesData(n : number,clampBits : boolean) : TypeHelper.BytesData
-	if(n < 0) then
+	if n == math.huge or n == -math.huge or n ~= n then
+		error("Unable to get bytes data from this number")
+	end
+	if n < 0 then
 		local bits = 1
-		local value = math.abs(n)
-		while (value > 0) do
+		local value = -(n + 1)
+		while value > 0 do
 			value = math.floor(value / 2)
 			bits += 1
 		end
 		const bytes = math.ceil(bits / 8)
 		return {
-			bits = if(clampBits) then bytes * 8 else bits,
+			bits = if clampBits then bytes * 8 else bits,
 			bytes = bytes,
-			isUnsigned = false
+			isUnsigned = false,
 		}
 	end
-	if(n == 0) then return {bits = 1, bytes = 1, isUnsigned = true} end
-	const bits = math.ceil(math.log(n + 1,2))
+	if n == 0 then
+		return {
+			bits = 1,
+			bytes = 1,
+			isUnsigned = true,
+		}
+	end
+	const bits = math.ceil(math.log(n + 1, 2))
 	const bytes = math.ceil(bits / 8)
 	return {
-		bits = if(clampBits) then bytes * 8 else bits,
+		bits = if clampBits then bytes * 8 else bits,
 		bytes = bytes,
-		isUnsigned = false
+		isUnsigned = true,
 	}
 end
 
 @native function ensureCapacity(b : buffer,offset : number,payload : number,perfomAutoAllocation : boolean) : buffer
-	const bufferSize = buffer.len(b)
-	offset = if(offset <= bufferSize) then offset else bufferSize
-	const required = math.floor(offset) + payload
-	if(bufferSize <= required and perfomAutoAllocation) then
-		const newBuffer = buffer.create(required)
-		buffer.copy(newBuffer,0,b,0,bufferSize)
-		b = newBuffer
-	elseif(buffer.len(b) < required and not perfomAutoAllocation) then
-		error("Out of bounds detected, auto allocation is disabled, the buffer is too small for writing or reading your targeted type.")
+	if offset < 0 or offset >= math.huge or offset % 1 ~= 0 then
+		error("Offset must be a finite non-negative integer")
 	end
-	return b
+	const bufferSize = buffer.len(b)
+	const required = offset + payload
+	if required <= bufferSize then
+		return b
+	end
+	if not perfomAutoAllocation then
+		error("Out of bounds detected: auto allocation is disabled.")
+	end
+	const newBuffer = buffer.create(required)
+	buffer.copy(newBuffer, 0, b, 0, bufferSize)
+	return newBuffer
 end
 
 @native function ensureReadable(b : buffer,offset : number,payload : number) : boolean

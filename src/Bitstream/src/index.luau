@@ -124,8 +124,14 @@ end
 const function widthOf(info : TypeIO,value : any) : number
 	if const fixed = info.fixed then return fixed end
 	const length = info.length
-	if length and (info.name == "String") then return length end
-	return (info.sizeOf :: SizeFunction)(value,info.option)
+	if length ~= nil and info.name == "String" then
+		assert(
+			#value == length,
+			`Expected a string of {length} bytes, got {#value}`
+		)
+		return length
+	end
+	return (info.sizeOf :: SizeFunction)(value, info.option)
 end
 
 const structureCache = setmetatable({} :: {[any]: string},{__mode = "k"})
