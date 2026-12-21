@@ -1,11 +1,11 @@
 import {
     Int, Uint, Float, String,
     RotationCurveKey, FloatCurveKey,
-    ColorSequence, NumberSequence,
+    NumberSequence,
     
     ValidFloatBits, ValidSignedIntegerBits, ValidUnsignedIntegerBits,
     RotationCurveKeyOption, FloatCurveKeyOption,
-    ColorSequenceOption, NumberSequenceOption,
+    NumberSequenceOption,
     
     BitstreamTypeNames, 
     UncompiledArray, Array,
@@ -89,8 +89,7 @@ interface BitstreamEnumeration {
 }
 
 interface SchemaBuilder {
-    ECP : "",
-    Configuration : { EnableTypeVerification : true, }
+    Configuration : { EnableTypeVerification : boolean, }
     
     Int<T extends ValidSignedIntegerBits>(this: void, spec : T) : Int
     Uint<T extends ValidUnsignedIntegerBits>(this: void, spec : T) : Uint
@@ -99,10 +98,9 @@ interface SchemaBuilder {
     
     RbxType<S extends BitstreamTypeNames>(this: void, spec : S) : BitstreamTypeNames
     
-    RotationCurveKey<T extends number | string>(this: void, spec : T,option : RotationCurveKeyOption) : RotationCurveKey
-    FloatCurveKey<T extends number | string>(this: void, spec : T,option : FloatCurveKeyOption) : FloatCurveKey
-    ColorSequence<T extends number | string>(this: void, spec : T,option : ColorSequenceOption) : ColorSequence
-    NumberSequence<T extends number | string>(this: void, spec : T,option : NumberSequenceOption) : NumberSequence
+    RotationCurveKey<T extends number | string>(this: void, spec : T,option? : RotationCurveKeyOption) : RotationCurveKey
+    FloatCurveKey<T extends number | string>(this: void, spec : T,option? : FloatCurveKeyOption) : FloatCurveKey
+    NumberSequence<T extends number | string>(this: void, spec : T,option? : NumberSequenceOption) : NumberSequence
     
     Array<T extends unknown>(this: void, array : UncompiledArray) : Array
     Struct<T extends unknown>(this: void, struct : UncompiledStruct) : Struct
@@ -111,6 +109,7 @@ interface SchemaBuilder {
 }
 
 interface Enumeration {
+    ECP : "",
     BitstreamEnumeration : BitstreamEnumeration;
     SchemaBuilder : SchemaBuilder;
 
