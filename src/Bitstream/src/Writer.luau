@@ -11,6 +11,7 @@ const encodef8 = Extensions.encodeF8
 const encodef16 = Extensions.toFloat16
 const encodef24 = Extensions.encodeF24
 const axisAngleToQuaternion = Extensions.axisAngleToQuaternion
+const selectFloatBits = Extensions.selectFloatBits
 
 const ensureCapacity = Utilities.ensureCapacity
 const isBool8 = Utilities.isBool8
@@ -209,9 +210,11 @@ const WRITE_INT_BY_BITS: { [number]: (self: Writer, value: number) -> () } = tab
 
 export function writeint(self: Writer,value: number)
 	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
-	valueSize.bits = (valueSize.bits < 7) and 8 or valueSize.bits
-	valueSize.bits = (valueSize.bits > 54) and 54 or valueSize.bits
-	WRITE_INT_BY_BITS[valueSize.bits](self,value)
+	local bits = valueSize.bits
+	if value > 0 then bits += 1 end
+	bits = math.ceil(bits / 8) * 8
+	if bits > 54 then bits = 54 end
+	WRITE_INT_BY_BITS[bits](self, value)
 end
 
 export function writeu1(self: Writer,value: number) : ()
@@ -343,11 +346,9 @@ const WRITE_FLOAT_BY_BITS: { [number]: (self: Writer, value: number) -> () } = t
 	[64] = writef64,
 })
 
-export function writefloat(self: Writer,value: number)
-	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
-	valueSize.bits = (valueSize.bits < 7) and 8 or valueSize.bits
-	valueSize.bits = (valueSize.bytes > 4 and valueSize.bytes <= 7) and 32 or valueSize.bits
-	WRITE_FLOAT_BY_BITS[valueSize.bits](self,value)
+export function writefloat(self: Writer, value: number)
+	const bits = selectFloatBits(value)
+	WRITE_FLOAT_BY_BITS[bits](self, value)
 end
 
 export function writestring(self: Writer,value: string) : ()

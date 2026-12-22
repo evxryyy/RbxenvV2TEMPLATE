@@ -19,6 +19,11 @@ declare namespace Extensions {
     export function hex(address: number) : string
     export function hexDigit(b: number) : number
     export function hex4(s: string,i: number) : number
+    export function selectFloatBits(
+        value: number,
+        relativeTolerance?: number,
+        absoluteTolerance?: number
+    ) : 8 | 16 | 24 | 32 | 64
     export function kindOf<T extends BitstreamTypeNames>(value: unknown) : T
     export function dump(b: buffer) : string
     export function deepEqual(a: unknown, b: unknown) : boolean

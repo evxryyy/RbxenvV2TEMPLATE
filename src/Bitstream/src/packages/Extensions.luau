@@ -40,6 +40,7 @@ const MAPPED_TYPES = {
 }
 
 const buf = buffer.create(4)
+const floatSelectionBuffer = buffer.create(4)
 
 -- Fixed numbers (used for big-endian manual packing etc..)
 const fInfinity = 0x7C00 -- 31_744 (used for infinity in float16)
@@ -471,20 +472,68 @@ export function hex4(s: string,i: number) : number
 end
 
 @native
+export function selectFloatBits(value: number,relativeTolerance: number?,absoluteTolerance: number?) : number
+	const relative = relativeTolerance or 0.001
+	const absolute = absoluteTolerance or 0
+
+	if relative < 0 or relative >= math.huge or relative ~= relative then
+		error("Relative tolerance must be finite and non-negative")
+	end
+	if absolute < 0 or absolute >= math.huge or absolute ~= absolute then
+		error("Absolute tolerance must be finite and non-negative")
+	end
+
+	if value ~= value or value == math.huge or value == -math.huge then return 64 end
+	if value == 0 then return if 1 / value == -math.huge then 64 else 8 end
+
+	const magnitude = math.abs(value)
+	const function acceptable(decoded: number): boolean
+		if decoded ~= decoded or decoded == math.huge or decoded == -math.huge then
+			return false
+		end
+		const difference = math.abs(value - decoded)
+		return difference <= absolute or difference / magnitude <= relative
+	end
+	if magnitude <= 480 then
+		if acceptable(decodeF8(encodeF8(value))) then
+			return 8
+		end
+	end
+	if magnitude <= 65_504 then
+		const encoded = toFloat16(value)
+		buffer.writeu16(floatSelectionBuffer, 0, encoded)
+		if acceptable(decodeF16(floatSelectionBuffer, 0)) then
+			return 16
+		end
+	end
+	if magnitude <= 65_535.875 then
+		if acceptable(decodeF24(encodeF24(value))) then
+			return 24
+		end
+	end
+	buffer.writef32(floatSelectionBuffer, 0, value)
+	if acceptable(buffer.readf32(floatSelectionBuffer, 0)) then
+		return 32
+	end
+	return 64
+end
+
+@native
 export function kindOf<T>(value: any) : T
 	local t = type(value)
 	if t == "userdata" then t = typeof(value) end
 	if t == "number" then
-		const data = Utilities.getEquivalentBytesInfoFromNumber(value :: number,true)
-		if(value % 1 ~= 0) then
-			if data.bits > 64 then data.bits = 64
-			elseif data.bits > 32 and data.bits < 64 then data.bits = 32
-			end
-			return ("F"..data.bits) :: T
-		elseif(data.isUnsigned) then
-			return ("U"..data.bits) :: T
+		if value ~= value or value == math.huge or value == -math.huge then return "F64" :: T end
+		if value == 0 and 1 / value == -math.huge then return "F64" :: T end
+		if value % 1 ~= 0 or value < -(2^53) or value >= 2^54 then
+			return ("F" .. selectFloatBits(value)) :: T
 		end
-		return ("I"..data.bits) :: T
+		const data = Utilities.getEquivalentBytesInfoFromNumber(value, true)
+		const bits = if data.bits > 54 then 54 else data.bits
+		if data.isUnsigned then
+			return ("U" .. bits) :: T
+		end
+		return ("I" .. bits) :: T
 	elseif t == "boolean" then return "Bool1" :: T;
 	elseif t == "string" then
 		assert(#value <= 65_535, "string too long (max 65_535 bytes)")
