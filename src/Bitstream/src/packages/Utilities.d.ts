@@ -5,15 +5,15 @@ type TableKind = "Empty" | "Array" | "Struct" | "Mixed"
 
 interface Utilities {
     
-    getEquivalentBytesInfoFromNumber(n: number,clampBits? : boolean) : ByteData
+    getEquivalentBytesInfoFromNumber(this: void,n: number,clampBits? : boolean) : ByteData
 
-    getTableKind(t: Record<string | number,unknown> | unknown[]) : TableKind
-    isBool8(bools: boolean[]) : boolean
-    isArray(values: unknown[]) : boolean
-    isStruct(struct: Record<string,unknown>) : boolean
+    getTableKind(this: void,t: Record<string | number,unknown> | unknown[]) : TableKind
+    isBool8(this: void,bools: boolean[]) : boolean
+    isArray(this: void,values: unknown[]) : boolean
+    isStruct(this: void,struct: Record<string,unknown>) : boolean
 
-    ensureCapacity(b: buffer,offset: number,payload: number,performAutoAllocation? : boolean) : buffer
-    ensureReadable(b: buffer,offset: number,payload: number) : boolean
+    ensureCapacity(this: void,b: buffer,offset: number,payload: number,performAutoAllocation? : boolean) : buffer
+    ensureReadable(this: void,b: buffer,offset: number,payload: number) : boolean
 }
 
 declare const Utilities: Utilities;

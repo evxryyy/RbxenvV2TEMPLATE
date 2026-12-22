@@ -304,7 +304,7 @@ Resolver.MAPPED_RBX_TYPES = {
 	Region3 = "Region3CFrameF32",
 	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: RotationCurveKey,
 	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: FloatCurveKey,
-	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: NumberSequence,
+	NumberSequence = {Type = "NumberSequence",Option = "Normal"} :: NumberSequence,
 }
 
 --[[
