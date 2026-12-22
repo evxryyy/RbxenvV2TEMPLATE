@@ -1,1 +1,1 @@
-export declare function verifyVersion(version : string) : void;
+export declare function verifyVersion() : void;

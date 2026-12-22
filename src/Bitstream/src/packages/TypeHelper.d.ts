@@ -102,7 +102,7 @@ export type NumberRange =
 
 export type Instance = "Instance" | `Instance:${number}`
 
-export type UncompiledArray = readonly BitstreamTypeNames[]
+export type UncompiledArray = readonly (BitstreamTypeNames | UncompiledArray)[];
 export type UncompiledStruct = {readonly [key: string]: Exclude<BitstreamTypeNames,"Struct"> | UncompiledStruct}
 
 export type Array = {

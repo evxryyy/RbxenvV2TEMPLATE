@@ -59,16 +59,17 @@ const customBuffer = table.freeze({
 		buffer.writeu8(self.buffer,self.offset + 4,bit32.extract(remainder,8,8))
 		buffer.writeu8(self.buffer,self.offset + 5,bit32.extract(remainder,0,8))
 	end,
-	writei54 = function(self: Writer,value: number) : ()
-		if value < 0 then value += 18_014_398_509_481_984 end
-		const remainder = value % 4_294_967_296
-		buffer.writeu8(self.buffer,self.offset,math.floor(value / 281_474_976_710_656) % 256)
-		buffer.writeu8(self.buffer,self.offset + 1,math.floor(value / 1_099_511_627_776) % 256)
-		buffer.writeu8(self.buffer,self.offset + 2,math.floor(value / 4_294_967_296) % 256)
-		buffer.writeu8(self.buffer,self.offset + 3,bit32.extract(remainder,24,8))
-		buffer.writeu8(self.buffer,self.offset + 4,bit32.extract(remainder,16,8))
-		buffer.writeu8(self.buffer,self.offset + 5,bit32.extract(remainder,8,8))
-		buffer.writeu8(self.buffer,self.offset + 6,bit32.extract(remainder,0,8))
+	writei54 = function(self: Writer, value: number) : ()
+		local high = math.floor(value / 4_294_967_296)
+		const low = value % 4_294_967_296
+		if high < 0 then high += 4_194_304 end
+		buffer.writeu8(self.buffer, self.offset, bit32.extract(high, 16, 8))
+		buffer.writeu8(self.buffer, self.offset + 1, bit32.extract(high, 8, 8))
+		buffer.writeu8(self.buffer, self.offset + 2, bit32.extract(high, 0, 8))
+		buffer.writeu8(self.buffer, self.offset + 3, bit32.extract(low, 24, 8))
+		buffer.writeu8(self.buffer, self.offset + 4, bit32.extract(low, 16, 8))
+		buffer.writeu8(self.buffer, self.offset + 5, bit32.extract(low, 8, 8))
+		buffer.writeu8(self.buffer, self.offset + 6, bit32.extract(low, 0, 8))
 	end,
 	-- Unsigned integers --
 	writeu24 = function(self: Writer,value: number) : ()
