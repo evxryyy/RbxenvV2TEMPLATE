@@ -329,6 +329,7 @@ export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
 			return writer :: T
 		else
 			func(writer,value)
+			return nil :: T
 		end
 	elseif typeKindOf == "table" then
 		if const info = (kindOf :: any).Type then
@@ -340,6 +341,7 @@ export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
 				return writer :: T
 			else
 				Writer.writestring(writer,value)
+				return nil :: T
 			end
 		elseif info == "Array" or info == "Struct" then
 			const structure,data = encode(kindOf :: any,value :: {[any] : any})

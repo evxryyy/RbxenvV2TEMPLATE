@@ -21,7 +21,7 @@ const MAPPED_TYPES = {
 	Region3 = "Region3CFrameF32",
 	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: TypeHelper.RotationCurveKey,
 	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: TypeHelper.FloatCurveKey,
-	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: TypeHelper.NumberSequence,
+	NumberSequence = {Type = "NumberSequence",Option = "Normal"} :: TypeHelper.NumberSequence,
 	string = function(str: string) return {Type = "String",Length = #str} :: TypeHelper.String end,
 	table = function<T>(t: {[any]: any})
 		const kind = Utilities.getTableKind(t)
@@ -477,7 +477,9 @@ export function kindOf<T>(value: any) : T
 	if t == "number" then
 		const data = Utilities.getEquivalentBytesInfoFromNumber(value :: number,true)
 		if(value % 1 ~= 0) then
-			if(data.bits < 32 and data.bits > 64) then data.bits = 32 end
+			if data.bits > 64 then data.bits = 64
+			elseif data.bits > 32 and data.bits < 64 then data.bits = 32
+			end
 			return ("F"..data.bits) :: T
 		elseif(data.isUnsigned) then
 			return ("U"..data.bits) :: T
