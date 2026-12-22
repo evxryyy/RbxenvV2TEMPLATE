@@ -2,7 +2,7 @@ export interface ConstructorConfiguration {
     UseAutoAllocation : boolean,
     Size? : number,
     MaximumAllowedSize? : number,
-    SourceBuffer? : number,
+    SourceBuffer? : buffer,
 }
 
 export interface ByteData {
