@@ -333,20 +333,31 @@ export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
 		end
 	elseif typeKindOf == "table" then
 		if const info = (kindOf :: any).Type then
-		if info == "String" then
-			const t = (kindOf :: any)
-			if not writer then
-				writer = Writer.init({size = 0})
-				Writer.writestring(writer,value)
-				return writer :: T
+			if info == "String" then
+				const t = (kindOf :: any)
+				if not writer then
+					writer = Writer.init({size = 0})
+					Writer.writestring(writer,value)
+					return writer :: T
+				else
+					Writer.writestring(writer,value)
+					return nil :: T
+				end
+			elseif info == "Array" or info == "Struct" then
+				const structure,data = encode(kindOf :: any,value :: {[any] : any})
+				return {Structure = structure,Data = data} :: T
 			else
-				Writer.writestring(writer,value)
-				return nil :: T
+				const option = ((kindOf :: any).Option:lower() == "normal") and "" or (kindOf :: any).Option:lower()
+				const func = (Writer :: {[string]: (...any) -> ()})["write"..(info :: string):lower()..option]
+				if not writer then
+					writer = Writer.init({size = 0})
+					func(writer,value)
+					return writer :: T
+				else
+					func(writer,value)
+					return nil :: T
+				end
 			end
-		elseif info == "Array" or info == "Struct" then
-			const structure,data = encode(kindOf :: any,value :: {[any] : any})
-			return {Structure = structure,Data = data} :: T
-		end
 		else
 			error(`The kind "{kindOf}" is not supported`)
 		end
