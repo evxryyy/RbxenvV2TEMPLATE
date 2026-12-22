@@ -87,10 +87,10 @@ end
 end
 
 @native function ensureReadable(b : buffer,offset : number,payload : number) : boolean
+	if offset < 0 or offset >= math.huge or offset % 1 ~= 0 then return false end
+	if payload < 0 or payload >= math.huge or payload % 1 ~= 0 then return false end
 	const bufferSize = buffer.len(b)
-	offset = if(offset <= bufferSize) then offset else bufferSize
-	if(offset < 0 or offset + payload > bufferSize) then return false end
-	return true
+	return offset <= bufferSize and payload <= bufferSize - offset
 end
 
 const Utilities = {}

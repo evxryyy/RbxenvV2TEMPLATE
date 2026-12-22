@@ -348,10 +348,13 @@ end
 @native
 export function encodeF8(float: number) : number
 	local sign = 0
-	if(float < 0) then
-		sign = 1; float = -float;
-	elseif(float == 0) then return 0;
-	elseif(float ~= float or float == math.huge) then return bit32.bor(bit32.lshift(sign, 7),0x7F);
+	if float < 0 then
+		sign = 1
+		float = -float
+	end
+	if float == 0 then return 0 end
+	if float ~= float or float == math.huge then
+		return bit32.bor(bit32.lshift(sign, 7), 0x7F)
 	end
 	local exponent = math.floor(math.log(float) / math.log(2))
 	local mantissa = math.floor((((float / (2 ^ exponent))) - 1) * 8 + 0.5)
