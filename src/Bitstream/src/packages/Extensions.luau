@@ -153,13 +153,12 @@ end
 @native
 export function toFloat16(value : number) : (number,number,number,number)
 	local sign,mantissa,exponent = 0,0,0
-	if(value < 0) then
+	if value < 0 or (value == 0 and 1 / value == -math.huge) then
 		sign = 1; value = -value
 	end
 	if (value ~= value) then exponent = 31; mantissa = 512;
-	elseif (value ~= value) then exponent = 31; mantissa = 512;
 	elseif (value == math.huge) then exponent = 31;
-	elseif (value == 0) then return 0,sign,0,0;
+	elseif (value == 0) then return bit32.lshift(sign, 15), sign, 0, 0
 	elseif (value < (2 ^ -14)) then
 		mantissa = math.floor(value * (2 ^ 24) + 0.5)
 		if(mantissa >= 1024) then exponent = 1; mantissa = 0 end;
