@@ -48,16 +48,18 @@ const customReaders = {
 		if value >= 140_737_488_355_328 then value -= 281_474_976_710_656 end
 		return value
 	end,
-	readi54 = function(b: buffer,offset: number) : number
-		local value = bit32.band(buffer.readu8(b,offset)) * 281_474_976_710_656 +
-		buffer.readu8(b,offset + 1) * 1_099_511_627_776 +
-		buffer.readu8(b,offset + 2) * 4_294_967_296 +
-		buffer.readu8(b,offset + 3) * 16_777_216 +
-		buffer.readu8(b,offset + 4) * 65_536 +
-		buffer.readu8(b,offset + 5) * 256 +
-		buffer.readu8(b,offset + 6)
-		if value >= 9_007_199_254_740_992 then value -= 18_014_398_509_481_984 end
-		return value
+	readi54 = function(b: buffer, offset: number) : number
+		local high =
+			buffer.readu8(b, offset) * 65_536
+			+ buffer.readu8(b, offset + 1) * 256
+			+ buffer.readu8(b, offset + 2);
+		const low =
+			buffer.readu8(b, offset + 3) * 16_777_216
+			+ buffer.readu8(b, offset + 4) * 65_536
+			+ buffer.readu8(b, offset + 5) * 256
+			+ buffer.readu8(b, offset + 6);
+		if high >= 2_097_152 then high -= 4_194_304 end
+		return high * 4_294_967_296 + low
 	end,
 	readu24 = function(b: buffer,offset: number) : number
 		return bit32.bor(
