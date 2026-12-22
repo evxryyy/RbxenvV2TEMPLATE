@@ -216,7 +216,6 @@ export function writeint(self: Writer,value: number)
 	local bits = valueSize.bits
 	if value > 0 then bits += 1 end
 	bits = math.ceil(bits / 8) * 8
-	-- Correct a possible logarithm rounding-down at a positive boundary.
 	if value > 0 and bits < 54 and value >= 2 ^ (bits - 1) then bits += 8 end
 	if bits > 54 then bits = 54 end
 	WRITE_INT_BY_BITS[bits](self, value)
@@ -302,7 +301,6 @@ export function writeuint(self: Writer,value: number) : ()
 		error("Expected an integer in the supported unsigned 54-bit range")
 	end
 	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
-	-- Correct a possible logarithm rounding-down at a positive boundary.
 	if valueSize.bits < 54 and value >= 2 ^ valueSize.bits then valueSize.bits += 8 end
 	valueSize.bits = (valueSize.bits > 54) and 54 or valueSize.bits
 	WRITE_UINT_BY_BITS[valueSize.bits](self,value)
