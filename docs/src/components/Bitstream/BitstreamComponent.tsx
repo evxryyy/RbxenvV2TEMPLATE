@@ -21,12 +21,11 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
             title: "Bitstream",
             collaspIcon: <ArrowDown size={20} />,
             clickEvent: () => navigate("/"),
-            icon: <Binary />,
             subMenu: true,
             itemCollasped: useState<boolean>(true),
             subMenuItems: [
-                { title: "Overview", clickEvent: () => navigate("/bitstream/overview"), icon: <Info /> },
-                { title: "Writer- Benchmark", clickEvent: () => navigate("/bitstream/writerBenchmark"), icon: <FlaskConical /> }
+                { title: "Overview", clickEvent: () => navigate("/bitstream/overview") },
+                { title: "Writer/Benchmark", clickEvent: () => navigate("/bitstream/writerBenchmark"), }
             ]
         },
     ];
@@ -46,7 +45,6 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
                                 }
                             }}
                             className={`${styles.itemsElements}`}>
-                            <span className={`${styles.menuIconSpacing}`}>{item.icon}</span>
                             {!isCollapsed && (
                                 <p className={styles.menuLabel}>{item.title}</p>
                             )}
@@ -64,7 +62,6 @@ export default function BitstreamComponent({ isSidebarCollapsed = false }: Bitst
                                             onClick={subItem.clickEvent}
                                             className={styles.itemsSubElements}
                                         >
-                                            <span className={styles.menuIconSpacing}>{subItem.icon}</span>
                                             {!isCollapsed && (
                                                 <p className={`${styles.menuLabel}`}>{subItem.title}</p>
                                             )}

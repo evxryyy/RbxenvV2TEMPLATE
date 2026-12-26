@@ -36,7 +36,9 @@ export default function SideBar() {
                 <div
                     className={styles.mainElements}
                     onClick={() => setIsCollapsed(!isCollapsed)}>
-                    <Logs className={styles.menuIconSpacing} size={20} />
+                    {isCollapsed && (
+                        <Logs className={styles.menuIconSpacing} size={20} />
+                    )}
                     {!isCollapsed && (
                         <p className={styles.menuLabel}>Navigation</p>
                     )}
@@ -59,11 +61,11 @@ export default function SideBar() {
                                         item.clickEvent();
                                     }
                                 }}
-                                className={styles.itemsElements}
+                                className={`${styles.itemsElements}`}
                             >
                                 <span className={styles.menuIconSpacing}>{item.icon}</span>
                                 {!isCollapsed && (
-                                    <p className={styles.menuLabel}>{item.title}</p>
+                                    <p className={`${styles.menuLabel} font-sans`}>{item.title}</p>
                                 )}
                                 {!isCollapsed && item.collaspIcon && (
                                     <div className={`ml-auto transition-transform duration-200 ${isOpen ? "rotate-180" : "rotate-0"}`}>

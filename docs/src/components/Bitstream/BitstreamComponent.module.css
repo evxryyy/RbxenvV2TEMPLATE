@@ -43,10 +43,10 @@
             @apply ml-0;
         }
         .itemsElements {
-            @apply justify-center;
+            @apply justify-center hidden;
         }
         .itemsSubElements {
-            @apply justify-center pl-2;
+            @apply justify-center pl-2 hidden;
         }
     }
 }
