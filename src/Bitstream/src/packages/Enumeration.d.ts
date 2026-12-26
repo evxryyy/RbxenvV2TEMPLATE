@@ -90,10 +90,9 @@ interface BitstreamEnumeration {
 
 interface SchemaBuilder {
     Configuration : { EnableTypeVerification : boolean, }
-    
-    Int<T extends ValidSignedIntegerBits | `${ValidSignedIntegerBits}:${number}`>(this: void, spec : T) : Int
-    Uint<T extends ValidUnsignedIntegerBits | `${ValidUnsignedIntegerBits}:${number}`>(this: void, spec : T) : Uint
-    Float<T extends ValidFloatBits | `${ValidFloatBits}:${number}`>(this: void, spec : T) : Float
+    Int<T extends ValidSignedIntegerBits | `${ValidSignedIntegerBits}` | `${ValidSignedIntegerBits}:${number}`>(this: void, spec : T) : Int
+    Uint<T extends ValidUnsignedIntegerBits | `${ValidUnsignedIntegerBits}` | `${ValidUnsignedIntegerBits}:${number}`>(this: void, spec : T) : Uint
+    Float<T extends ValidFloatBits | `${ValidFloatBits}` | `${ValidFloatBits}:${number}`>(this: void, spec : T) : Float
     String<T extends number | string>(this: void, spec : T,len : number) : String
     
     RbxType<S extends BitstreamTypeNames>(this: void, spec : S) : BitstreamTypeNames
