@@ -392,3 +392,9 @@ export function copyfrom(writer: Writer.Writer) : buffer
 	buffer.copy(copy,0,writer.buffer,0,writer.offset)
 	return copy
 end
+
+export function clean(writer: Writer.Writer) : ()
+	clearbuffer(writer)
+	table.clear(writer)
+	writer = nil :: any
+end
