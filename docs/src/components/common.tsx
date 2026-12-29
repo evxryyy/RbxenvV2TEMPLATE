@@ -26,6 +26,11 @@ interface DataTableProps<T> {
     data: readonly T[];
 }
 
+interface CommandBarProps {
+    top_nodes : React.ReactNode[];
+    bottom_nodes : React.ReactNode[];
+}
+
 export function TableProperty({ Properties, Values,PropertyLabel,ValueLabel }: ITableProperties) {
     return (
         <div className={`overflow-x-auto my-3`}>
@@ -113,4 +118,21 @@ export function DataTable<T>({columns, data}: DataTableProps<T>) {
             </table>
         </div>
     );
+}
+
+export function ShellCommandBar({ top_nodes,bottom_nodes } : CommandBarProps) {
+    return (
+        <section className={"mt-2 border border-zinc-600 rounded-lg flex flex-col"}>
+            <div className={"flex flex-row px-4 pt-2 bg-zinc-800/80 rounded-t-lg justify-base items-center text-center overflow-auto"}>
+                <span className={"text-white font-sans flex mb-2 flex-row gap-1.5 text-sm text-center select-none overflow-auto"}>
+                    {top_nodes.map((node) => (node))}
+                </span>
+            </div>
+            <div className={"flex flex-row px-4 pt-2 bg-zinc-300/10 rounded-b-lg justify-base items-center text-center overflow-auto"}>
+                <span className={"text-white font-sans flex mb-2 flex-row gap-1.5 text-sm text-center "}>
+                    {bottom_nodes.map((node) => (node))}
+                </span>
+            </div>
+        </section>
+    )
 }
