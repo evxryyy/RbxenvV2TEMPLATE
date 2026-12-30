@@ -8,6 +8,18 @@
         zoom: 1.25;
     }
     
+    b {
+        @apply text-white;
+    }
+    
+    code {
+        @apply bg-zinc-800/80 text-white rounded-lg px-2;
+    }
+    
+    h2 {
+        @apply text-white text-2xl font-bold;
+    }
+    
     .title {
         animation: var(--animate-text-scroll);
         background-size: 200% auto;
