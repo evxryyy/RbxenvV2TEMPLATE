@@ -191,25 +191,64 @@ function Enumeration.SchemaBuilder.Uint<T>(spec : T | ValidUnsignedIntegerBits) 
 function Enumeration.SchemaBuilder.Float<T>(spec : T | ValidFloatBits) : Float<T> return makeNumeric<<Float<T>>>("F", VALID_FLOAT, spec) end;
 function Enumeration.SchemaBuilder.RbxType<S>(spec: S | BitstreamTypeNames): RbxDesc<S> return makeRbx<<RbxDesc<S>>>((spec)) end;
 
+const DESCRIPTOR_OPTIONS : {[string]: {[string]: boolean}} = {
+	RotationCurveKey = {Normal = true, Quaternion = true, Quantized = true, CFrameF32 = true, CFrameF24 = true},
+	FloatCurveKey = {Normal = true, F16 = true, F24 = true, F32 = true},
+	NumberSequence = {Normal = true, F16 = true, F24 = true, F64 = true},
+}
+
+const function validateDescriptor(descriptor: any)
+	const typeName = descriptor.Type
+	assert(type(typeName) == "string", "Descriptor.Type must be a string")
+	const base = string.match(typeName, "^([^:]+)") :: string
+	if base == "String" then
+		const length = descriptor.Length
+		assert(
+			type(length) == "number" and length >= 0 and length < math.huge and length % 1 == 0,
+			`Invalid descriptor for "{typeName}": Length must be a finite non-negative integer. Use PrefixedString for variable-length text.`
+		)
+	end
+	const options = DESCRIPTOR_OPTIONS[base]
+	if options then
+		const option = descriptor.Option
+		assert(option == nil or (type(option) == "string" and options[option] == true), `Invalid option for "{typeName}"`)
+	end
+end
+
 function Enumeration.SchemaBuilder.String<T>(spec : T | "", len : number) : String<T>
-	return { Type = makeRbx<<T>>(`String{spec}`), Length = len }
+	const descriptor = { Type = makeRbx<<T>>(`String{spec}`), Length = len }
+	validateDescriptor(descriptor)
+	return descriptor
 end
 
 function Enumeration.SchemaBuilder.RotationCurveKey<T>(spec : T | "",option : RotationCurveKeyOption?) : RotationCurveKey<T>
-	return { Type = makeRbx<<T>>(`RotationCurveKey{spec}`), Option = option or "Normal"}
+	const descriptor = { Type = makeRbx<<T>>(`RotationCurveKey{spec}`), Option = if option == nil then "Normal" else option}
+	validateDescriptor(descriptor)
+	return descriptor
 end
 
 function Enumeration.SchemaBuilder.FloatCurveKey<T>(spec : T | "",option : FloatCurveKeyOption?) : FloatCurveKey<T>
-	return { Type = makeRbx<<T>>(`FloatCurveKey{spec}`), Option = option or "Normal"}
+	const descriptor = { Type = makeRbx<<T>>(`FloatCurveKey{spec}`), Option = if option == nil then "Normal" else option}
+	validateDescriptor(descriptor)
+	return descriptor
 end
 
 function Enumeration.SchemaBuilder.NumberSequence<T>(spec : T | "",option : NumberSequenceOption?) : NumberSequence<T>
-	return { Type = makeRbx<<T>>(`NumberSequence{spec}`), Option = option or "Normal"}
+	const descriptor = { Type = makeRbx<<T>>(`NumberSequence{spec}`), Option = if option == nil then "Normal" else option}
+	validateDescriptor(descriptor)
+	return descriptor
 end
 
-const restricted_raw_types = {
-	"String","RotationCurveKey","FloatCurveKey",'NumberSequence'
+const restricted_raw_types : {[string]: boolean} = {
+	String = true, RotationCurveKey = true, FloatCurveKey = true, NumberSequence = true,
 }
+
+const function validateRawType(typeName: string)
+	const base = string.match(typeName, "^([^:]+)") :: string
+	if restricted_raw_types[base] then
+		error(`Invalid descriptor for "{typeName}": expected a table with the required fields. Check the type's schema definition.`)
+	end
+end
 
 @native function Enumeration.SchemaBuilder.Array<T>(array : UncompiledArray) : Array
 	const compiledArray = {
@@ -220,17 +259,16 @@ const restricted_raw_types = {
 		const typeName = array[i]
 		const valueType = type(typeName)
 		if(valueType == "string") then
-			for _,v in restricted_raw_types do
-				if (typeName :: string):find(v) then
-					error(`Invalid descriptor for "{typeName}": expected a table with the required fields. Check the type's schema definition.`)
-				end
-			end
+			validateRawType(typeName :: string)
 			compiledArray.Types[i] = typeName
 		elseif(valueType == "function") then
-			compiledArray.Types[i] = ((typeName :: unknown) :: () -> string)()
+			const resolved = ((typeName :: unknown) :: () -> string)()
+			validateRawType(resolved)
+			compiledArray.Types[i] = resolved
 		elseif(valueType == "table") then
 			const desc = typeName :: UncompiledArray
 			if((desc :: any).Type) then
+				validateDescriptor(desc)
 			compiledArray.Types[i] = desc
 			else
 			compiledArray.Types[i] = Enumeration.SchemaBuilder.Array(desc)
@@ -248,20 +286,19 @@ end
 	for field,fieldType in pairs(struct) do
 		const fieldTypeName = type(fieldType)
 		if(fieldTypeName == "function") then
-			compiledStruct.Fields[field] = ((fieldType :: unknown) :: () -> string)()
+			const resolved = ((fieldType :: unknown) :: () -> string)()
+			validateRawType(resolved)
+			compiledStruct.Fields[field] = resolved
 		elseif(fieldTypeName == "table") then
 			const desc = fieldType :: TypeHelper.UncompiledStruct
 			if((desc :: any).Type) then
+				validateDescriptor(desc)
 				compiledStruct.Fields[field] = desc :: any
 			else
 				compiledStruct.Fields[field] = Enumeration.SchemaBuilder.Struct(desc)
 			end
 		elseif fieldTypeName == "string" then
-			for _,v in restricted_raw_types do
-				if (fieldType :: string):find(v) then
-					error(`Invalid descriptor for "{fieldType}": expected a table with the required fields. Check the type's schema definition.`)
-				end
-			end
+			validateRawType(fieldType :: string)
 			compiledStruct.Fields[field] = fieldType :: any
 		end
 	end
