@@ -455,7 +455,7 @@ export function readcolor3(b: buffer,offset: number) : Color3
 	if enabledSafeMode then
 		assert(ensureReadable(b,offset,PAYLOAD_LIST.Color3),OUT_OF_BOUNDS_ERROR:format(PAYLOAD_LIST.Color3,offset,buffer.len(b)))
 	end
-	return Color3.fromRGB(buffer.readu8(b,offset)/255,buffer.readu8(b,offset + 1)/255,buffer.readu8(b,offset + 2)/255)
+	return Color3.new(buffer.readu8(b,offset)/255,buffer.readu8(b,offset + 1)/255,buffer.readu8(b,offset + 2)/255)
 end
 
 export function readrectfloat24(b: buffer,offset: number) : Rect
