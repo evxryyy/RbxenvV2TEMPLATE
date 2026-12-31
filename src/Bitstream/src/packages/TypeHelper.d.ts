@@ -2,7 +2,7 @@ export interface ConstructorConfiguration {
     UseAutoAllocation : boolean,
     Size? : number,
     MaximumAllowedSize? : number,
-    SourceBuffer? : number,
+    SourceBuffer? : buffer,
 }
 
 export interface ByteData {
@@ -79,7 +79,8 @@ export type Region3 =
     "Region3Quaternion" | `Region3Quaternion:${number}` |
     "Region3CFrameF32" | `Region3CFrameF32:${number}` |
     "Region3CFrameF24" | `Region3CFrameF24:${number}` | 
-    "Region3CFrameQuantized" | `Region3CFrameQuantized:${number}`
+    "Region3Quantized" | `Region3Quantized:${number}` |
+    "Region3int16" | `Region3int16:${number}`
 
 export type RotationCurveKey =
     {Type : "RotationCurveKey" | `RotationCurveKey:${number}`, Option : RotationCurveKeyOption }
@@ -101,7 +102,7 @@ export type NumberRange =
 
 export type Instance = "Instance" | `Instance:${number}`
 
-export type UncompiledArray = readonly BitstreamTypeNames[]
+export type UncompiledArray = readonly (BitstreamTypeNames | UncompiledArray)[];
 export type UncompiledStruct = {readonly [key: string]: Exclude<BitstreamTypeNames,"Struct"> | UncompiledStruct}
 
 export type Array = {

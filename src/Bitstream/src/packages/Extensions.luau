@@ -7,9 +7,9 @@ const ROBLOX_TYPES = {
 	["Enum"] = "EnumItem",
 	["PrefixedString"] = "string",["String"] = "string",
 	["RectFloat32"] = "Rect",["RectFloat24"] = "Rect",
-	["CFrameF24"] = "CFrame",["CFrameF32"] = "CFrameF32",["CFrameF64"] = "CFrameF64",["CFrameQuantized"] = "CFrameQuantized",["CFrameQuaternion"] = "CFrame",
+	["CFrameF24"] = "CFrame",["CFrameF32"] = "CFrame",["CFrameF64"] = "CFrame",["CFrameQuantized"] = "CFrame",["CFrameQuaternion"] = "CFrame",
 	["Vector3float24"] = "Vector3",["Vector3float32"] = "Vector3",["Vector3int16"] = "Vector3",["Vector3uint16"] = "Vector3",
-	["Vector2float24"] = "Vector2",["Vector2float32"] = "Vector2",["Vector2int16"] = "Vector2",["Vector2uint16"] = "Vector3",
+	["Vector2float24"] = "Vector2",["Vector2float32"] = "Vector2",["Vector2int16"] = "Vector2",["Vector2uint16"] = "Vector2",
 	["Region3CFrameF24"] = "Region3",["Region3CFrameF32"] = "Region3",["Region3Quantized"] = "Region3",["Region3Quaternion"] = "Region3",
 	["NumberRangeF16"] = "NumberRange",["NumberRangeF24"] = "NumberRange",["NumberRangeF64"] = "NumberRange"
 }
@@ -21,7 +21,7 @@ const MAPPED_TYPES = {
 	Region3 = "Region3CFrameF32",
 	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: TypeHelper.RotationCurveKey,
 	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: TypeHelper.FloatCurveKey,
-	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: TypeHelper.NumberSequence,
+	NumberSequence = {Type = "NumberSequence",Option = "Normal"} :: TypeHelper.NumberSequence,
 	string = function(str: string) return {Type = "String",Length = #str} :: TypeHelper.String end,
 	table = function<T>(t: {[any]: any})
 		const kind = Utilities.getTableKind(t)
@@ -40,9 +40,9 @@ const MAPPED_TYPES = {
 }
 
 const buf = buffer.create(4)
+const floatSelectionBuffer = buffer.create(4)
 
 -- Fixed numbers (used for big-endian manual packing etc..)
-const fNaN = 0x7E00 -- 32_256 (used for NaN in float16)
 const fInfinity = 0x7C00 -- 31_744 (used for infinity in float16)
 const fSubNormal = 0x03FF -- 1023 (used for subnormals in float16)
 const f31bit = 0x1F -- 31 (used for 31 bit fixed numbers)
@@ -83,13 +83,13 @@ end
 	
 	example: 
 		const axis,number = workspace.Baseplate.CFrame:ToAxisAngle()
-		print(Extensions.axisAngleToQuaterion(axis,number)) -- {x =  0,y = 0 z = 0 w = 1}
+		print(Extensions.axisAngleToQuaternion(axis,number)) -- {x =  0,y = 0 z = 0 w = 1}
 		
 	@returns : {x : number, y : number, z : number, w : number}
 	The converted quaternion.
 ]]
 @native
-export function axisAngleToQuaterion(axis : Vector3,angle : number) : TypeHelper.Quaternion
+export function axisAngleToQuaternion(axis : Vector3,angle : number) : TypeHelper.Quaternion
 	const halfAngle = angle / 2
 	const s = math.sin(halfAngle)
 	const c = math.cos(halfAngle)
@@ -141,7 +141,6 @@ end
 	FP/16 / Half-precision floating-point format (1-5-10).
 	
 	NaN/Inf are supported and directly returned as NaN or huge
-	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
 	
 	example: 
 		const uint = Extensions.toFloat16(3.14) 
@@ -154,11 +153,12 @@ end
 @native
 export function toFloat16(value : number) : (number,number,number,number)
 	local sign,mantissa,exponent = 0,0,0
-	if(value < 0) then
+	if value < 0 or (value == 0 and 1 / value == -math.huge) then
 		sign = 1; value = -value
-	elseif (value ~= value) then exponent = 31; mantissa = 512;
+	end
+	if (value ~= value) then exponent = 31; mantissa = 512;
 	elseif (value == math.huge) then exponent = 31;
-	elseif (value == 0) then return 0,sign,0,0;
+	elseif (value == 0) then return bit32.lshift(sign, 15), sign, 0, 0
 	elseif (value < (2 ^ -14)) then
 		mantissa = math.floor(value * (2 ^ 24) + 0.5)
 		if(mantissa >= 1024) then exponent = 1; mantissa = 0 end;
@@ -178,7 +178,6 @@ end
 	FP16 / Half-precision floating-point format (1-5-10).
 	
 	NaN/Inf are supported and directly returned as NaN or huge
-	Please note that NaN in F16 format is represented as 32_256 (0x7E00)
 	
 	example: 
 		const uint = Extensions.toFloat16(3.14) 
@@ -206,7 +205,7 @@ export function decodeF16(buff : buffer,offset : number) : number
 		if(mantissa == 0) then
 			return if(sign == 0) then math.huge else -math.huge;
 		else
-			return fNaN;
+			return 0/0;
 		end
 	end
 	const value = (1 + mantissa / 1024) * (2 ^ (exponent - f15bit))
@@ -242,7 +241,7 @@ export function bitstreamTypesToLiteralTypes(typeName : string) : string
 		return rbxlType
 	end
 	const symbol = string.sub(typeName,1,1)
-	const isOnly3Letters = (#typeName == 3)
+	const isOnly3Letters = (#typeName <= 3)
 	if (symbol == "U" or symbol == "I" or symbol == "F") and isOnly3Letters then
 		return "number"
 	elseif symbol == "B" then
@@ -348,10 +347,13 @@ end
 @native
 export function encodeF8(float: number) : number
 	local sign = 0
-	if(float < 0) then
-		sign = 1; float = -float;
-	elseif(float == 0) then return 0;
-	elseif(float ~= float or float == math.huge) then return bit32.bor(bit32.lshift(sign, 7),0x7F);
+	if float < 0 then
+		sign = 1
+		float = -float
+	end
+	if float == 0 then return 0 end
+	if float ~= float or float == math.huge then
+		return bit32.bor(bit32.lshift(sign, 7), 0x7F)
 	end
 	local exponent = math.floor(math.log(float) / math.log(2))
 	local mantissa = math.floor((((float / (2 ^ exponent))) - 1) * 8 + 0.5)
@@ -472,18 +474,68 @@ export function hex4(s: string,i: number) : number
 end
 
 @native
+export function selectFloatBits(value: number,relativeTolerance: number?,absoluteTolerance: number?) : number
+	const relative = relativeTolerance or 0.001
+	const absolute = absoluteTolerance or 0
+
+	if relative < 0 or relative >= math.huge or relative ~= relative then
+		error("Relative tolerance must be finite and non-negative")
+	end
+	if absolute < 0 or absolute >= math.huge or absolute ~= absolute then
+		error("Absolute tolerance must be finite and non-negative")
+	end
+
+	if value ~= value or value == math.huge or value == -math.huge then return 64 end
+	if value == 0 then return if 1 / value == -math.huge then 64 else 8 end
+
+	const magnitude = math.abs(value)
+	const function acceptable(decoded: number): boolean
+		if decoded ~= decoded or decoded == math.huge or decoded == -math.huge then
+			return false
+		end
+		const difference = math.abs(value - decoded)
+		return difference <= absolute or difference / magnitude <= relative
+	end
+	if magnitude <= 480 then
+		if acceptable(decodeF8(encodeF8(value))) then
+			return 8
+		end
+	end
+	if magnitude <= 65_504 then
+		const encoded = toFloat16(value)
+		buffer.writeu16(floatSelectionBuffer, 0, encoded)
+		if acceptable(decodeF16(floatSelectionBuffer, 0)) then
+			return 16
+		end
+	end
+	if magnitude <= 65_535.875 then
+		if acceptable(decodeF24(encodeF24(value))) then
+			return 24
+		end
+	end
+	buffer.writef32(floatSelectionBuffer, 0, value)
+	if acceptable(buffer.readf32(floatSelectionBuffer, 0)) then
+		return 32
+	end
+	return 64
+end
+
+@native
 export function kindOf<T>(value: any) : T
 	local t = type(value)
 	if t == "userdata" then t = typeof(value) end
 	if t == "number" then
-		const data = Utilities.getEquivalentBytesInfoFromNumber(value :: number,true)
-		if(data.isUnsigned) then
-			return ("U"..data.bits) :: T
-		elseif(value % 1 ~= 0) then
-			if(data.bits < 32 and data.bits > 64) then data.bits = 32 end
-			return ("F"..data.bits) :: T
+		if value ~= value or value == math.huge or value == -math.huge then return "F64" :: T end
+		if value == 0 and 1 / value == -math.huge then return "F64" :: T end
+		if value % 1 ~= 0 or value < -(2^53) or value >= 2^54 then
+			return ("F" .. selectFloatBits(value)) :: T
 		end
-		return ("I"..data.bits) :: T
+		const data = Utilities.getEquivalentBytesInfoFromNumber(value, true)
+		const bits = if data.bits > 54 then 54 else data.bits
+		if data.isUnsigned then
+			return ("U" .. bits) :: T
+		end
+		return ("I" .. bits) :: T
 	elseif t == "boolean" then return "Bool1" :: T;
 	elseif t == "string" then
 		assert(#value <= 65_535, "string too long (max 65_535 bytes)")

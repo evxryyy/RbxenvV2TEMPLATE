@@ -1,4 +1,4 @@
-﻿declare namespace Writer {
+declare namespace Writer {
     export type Writer = {
         buffer: buffer,
         size: number,
@@ -46,7 +46,7 @@
     
     // Strings
     export function writestring(writer: Writer,value: string) : void
-    export function writeprefixedstring(writer: Writer,value: number) : void
+    export function writeprefixedstring(writer: Writer,value: string) : void
     
     // Booleans
     export function writebool1(writer: Writer,value: boolean) : void

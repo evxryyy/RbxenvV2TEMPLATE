@@ -1,4 +1,4 @@
-﻿--!strict
+--!strict
 --!native
 --!optimize 2
 
@@ -10,7 +10,8 @@ const Constants = require("./packages/Constants")
 const encodef8 = Extensions.encodeF8
 const encodef16 = Extensions.toFloat16
 const encodef24 = Extensions.encodeF24
-const axisAngleToQuaternion = Extensions.axisAngleToQuaterion
+const axisAngleToQuaternion = Extensions.axisAngleToQuaternion
+const selectFloatBits = Extensions.selectFloatBits
 
 const ensureCapacity = Utilities.ensureCapacity
 const isBool8 = Utilities.isBool8
@@ -58,16 +59,17 @@ const customBuffer = table.freeze({
 		buffer.writeu8(self.buffer,self.offset + 4,bit32.extract(remainder,8,8))
 		buffer.writeu8(self.buffer,self.offset + 5,bit32.extract(remainder,0,8))
 	end,
-	writei54 = function(self: Writer,value: number) : ()
-		if value < 0 then value += 18_014_398_509_481_984 end
-		const remainder = value % 4_294_967_296
-		buffer.writeu8(self.buffer,self.offset,math.floor(value / 281_474_976_710_656) % 256)
-		buffer.writeu8(self.buffer,self.offset + 1,math.floor(value / 1_099_511_627_776) % 256)
-		buffer.writeu8(self.buffer,self.offset + 2,math.floor(value / 4_294_967_296) % 256)
-		buffer.writeu8(self.buffer,self.offset + 3,bit32.extract(remainder,24,8))
-		buffer.writeu8(self.buffer,self.offset + 4,bit32.extract(remainder,16,8))
-		buffer.writeu8(self.buffer,self.offset + 5,bit32.extract(remainder,8,8))
-		buffer.writeu8(self.buffer,self.offset + 6,bit32.extract(remainder,0,8))
+	writei54 = function(self: Writer, value: number) : ()
+		local high = math.floor(value / 4_294_967_296)
+		const low = value % 4_294_967_296
+		if high < 0 then high += 4_194_304 end
+		buffer.writeu8(self.buffer, self.offset, bit32.extract(high, 16, 8))
+		buffer.writeu8(self.buffer, self.offset + 1, bit32.extract(high, 8, 8))
+		buffer.writeu8(self.buffer, self.offset + 2, bit32.extract(high, 0, 8))
+		buffer.writeu8(self.buffer, self.offset + 3, bit32.extract(low, 24, 8))
+		buffer.writeu8(self.buffer, self.offset + 4, bit32.extract(low, 16, 8))
+		buffer.writeu8(self.buffer, self.offset + 5, bit32.extract(low, 8, 8))
+		buffer.writeu8(self.buffer, self.offset + 6, bit32.extract(low, 0, 8))
 	end,
 	-- Unsigned integers --
 	writeu24 = function(self: Writer,value: number) : ()
@@ -117,11 +119,13 @@ const customBuffer = table.freeze({
 		buffer.writeu8(self.buffer,self.offset + 2,bit32.extract(fp24,0,8))
 	end,
 	writemanyf24 = function(self: Writer,values: {number})
+		local offset = self.offset
 		for i = 1,#values do
 			const encode = encodef24(values[i])
-			buffer.writeu8(self.buffer,self.offset,bit32.extract(encode,16,8))
-			buffer.writeu8(self.buffer,self.offset + 1,bit32.extract(encode,8,8))
-			buffer.writeu8(self.buffer,self.offset + 2,bit32.extract(encode,0,8))
+			buffer.writeu8(self.buffer,offset,bit32.extract(encode,16,8))
+			buffer.writeu8(self.buffer,offset + 1,bit32.extract(encode,8,8))
+			buffer.writeu8(self.buffer,offset + 2,bit32.extract(encode,0,8))
+			offset += 3
 		end
 	end,
 })
@@ -206,8 +210,16 @@ const WRITE_INT_BY_BITS: { [number]: (self: Writer, value: number) -> () } = tab
 })
 
 export function writeint(self: Writer,value: number)
-	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
-	WRITE_INT_BY_BITS[valueSize.bits](self,value)
+	if value ~= value or value < Constants.MIN_INT54 or value > Constants.MAX_INT54 or value % 1 ~= 0 then
+		error("Expected an integer in the signed 54-bit range")
+	end
+	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,false)
+	local bits = valueSize.bits
+	if value > 0 then bits += 1 end
+	bits = math.ceil(bits / 8) * 8
+	if value > 0 and bits < 54 and value >= 2 ^ (bits - 1) then bits += 8 end
+	if bits > 54 then bits = 54 end
+	WRITE_INT_BY_BITS[bits](self, value)
 end
 
 export function writeu1(self: Writer,value: number) : ()
@@ -286,7 +298,12 @@ const WRITE_UINT_BY_BITS: { [number]: (self: Writer, value: number) -> () } = ta
 })
 
 export function writeuint(self: Writer,value: number) : ()
+	if value ~= value or value < 0 or value > Constants.MAX_UINT54 or value % 1 ~= 0 then
+		error("Expected an integer in the supported unsigned 54-bit range")
+	end
 	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
+	if valueSize.bits < 54 and value >= 2 ^ valueSize.bits then valueSize.bits += 8 end
+	valueSize.bits = (valueSize.bits > 54) and 54 or valueSize.bits
 	WRITE_UINT_BY_BITS[valueSize.bits](self,value)
 end
 
@@ -338,10 +355,9 @@ const WRITE_FLOAT_BY_BITS: { [number]: (self: Writer, value: number) -> () } = t
 	[64] = writef64,
 })
 
-export function writefloat(self: Writer,value: number)
-	const valueSize = Utilities.getEquivalentBytesInfoFromNumber(value,true)
-	valueSize.bits = (valueSize.bytes > 4 and valueSize.bytes <= 7) and 32 or valueSize.bits
-	WRITE_FLOAT_BY_BITS[valueSize.bits](self,value)
+export function writefloat(self: Writer, value: number)
+	const bits = selectFloatBits(value)
+	WRITE_FLOAT_BY_BITS[bits](self, value)
 end
 
 export function writestring(self: Writer,value: string) : ()
@@ -519,7 +535,7 @@ export function writecframef32(self: Writer,value: CFrame) : ()
 	end
 	const pos = value.Position
 	writevectorf32x3(self.buffer,self.offset,vector.create(pos.X,pos.Y,pos.Z))
-	writevectorf32x3(self.buffer,self.offset,vector.create(value:ToEulerAnglesXYZ()))
+	writevectorf32x3(self.buffer,self.offset + 12,vector.create(value:ToEulerAnglesXYZ()))
 	self.offset += PAYLOAD_LIST.CFrameF32
 end
 
@@ -688,7 +704,7 @@ export function writerotationcurvekeyquaternion(self: Writer,value: RotationCurv
 	buffer.writeu16(self.buffer,self.offset + 32,Constants.EnumItemIndex[value.Interpolation])
 	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
 		const left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
-		writevectorf32x2(self.buffer,self.offset + 36,vector.create(left,right,0))
+		writevectorf32x2(self.buffer,self.offset + 34,vector.create(left,right,0))
 	end
 	self.offset += size
 end
@@ -746,7 +762,7 @@ export function writerotationcurvekeyquantized(self: Writer,value: RotationCurve
 	buffer.writeu16(self.buffer,self.offset + 16,Constants.EnumItemIndex[value.Interpolation])
 	if value.Interpolation == Enum.KeyInterpolationMode.Cubic then
 		local left,right = (value.LeftTangent) and value.LeftTangent or 0, (value.RightTangent) and value.RightTangent or 0
-		writevectorf32x2(self.buffer,self.offset,vector.create(left,right,0))
+		writevectorf32x2(self.buffer,self.offset + 18,vector.create(left,right,0))
 	end
 	self.offset += size
 end

@@ -5,12 +5,14 @@ declare namespace Resolver {
     
     interface HeapSlot {
         Pointer? : number
+        Key? : string
         Type? : TypeHelper.BitstreamTypeNames
         Count? : number
     }
     
     interface ArrayHeap {
-        Records : HeapSlot[][]
+        Records : HeapSlot[][],
+        IsStruct : boolean[],
     }
 
     const MAPPED_RBX_TYPES : {
@@ -19,7 +21,7 @@ declare namespace Resolver {
         readonly Region3 : "Region3CFrameF32"
         readonly RotationCurveKey : { Type : "RotationCurveKey", Option : "CFrameF32" }
         readonly FloatCurveKey : { Type : "FloatCurveKey", Option : "F32" }
-        readonly NumberSequence : { Type : "NumberSequence", Option : "F32" }
+        readonly NumberSequence : { Type : "NumberSequence", Option : "Normal" }
     }
     
     function iterateArray<A extends defined>(

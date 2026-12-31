@@ -1,6 +1,6 @@
-﻿--!strict
+--!strict
 --!native
---!optimize 2
+--!optimize
 
 const Reader = require("./Reader")
 const Writer = require("./Writer")
@@ -124,8 +124,14 @@ end
 const function widthOf(info : TypeIO,value : any) : number
 	if const fixed = info.fixed then return fixed end
 	const length = info.length
-	if length and (info.name == "String") then return length end
-	return (info.sizeOf :: SizeFunction)(value,info.option)
+	if length ~= nil and info.name == "String" then
+		assert(
+			#value == length,
+			`Expected a string of {length} bytes, got {#value}`
+		)
+		return length
+	end
+	return (info.sizeOf :: SizeFunction)(value, info.option)
 end
 
 const structureCache = setmetatable({} :: {[any]: string},{__mode = "k"})
@@ -323,22 +329,35 @@ export function encodeAny<T>(value: any,writer: Writer.Writer?) : T
 			return writer :: T
 		else
 			func(writer,value)
+			return nil :: T
 		end
 	elseif typeKindOf == "table" then
 		if const info = (kindOf :: any).Type then
-		if info == "String" then
-			const t = (kindOf :: any)
-			if not writer then
-				writer = Writer.init({size = 0})
-				Writer.writestring(writer,value)
-				return writer :: T
+			if info == "String" then
+				const t = (kindOf :: any)
+				if not writer then
+					writer = Writer.init({size = 0})
+					Writer.writestring(writer,value)
+					return writer :: T
+				else
+					Writer.writestring(writer,value)
+					return nil :: T
+				end
+			elseif info == "Array" or info == "Struct" then
+				const structure,data = encode(kindOf :: any,value :: {[any] : any})
+				return {Structure = structure,Data = data} :: T
 			else
-				Writer.writestring(writer,value)
+				const option = ((kindOf :: any).Option:lower() == "normal") and "" or (kindOf :: any).Option:lower()
+				const func = (Writer :: {[string]: (...any) -> ()})["write"..(info :: string):lower()..option]
+				if not writer then
+					writer = Writer.init({size = 0})
+					func(writer,value)
+					return writer :: T
+				else
+					func(writer,value)
+					return nil :: T
+				end
 			end
-		elseif info == "Array" or info == "Struct" then
-			const structure,data = encode(kindOf :: any,value :: {[any] : any})
-			return {Structure = structure,Data = data} :: T
-		end
 		else
 			error(`The kind "{kindOf}" is not supported`)
 		end
@@ -372,4 +391,10 @@ export function copyfrom(writer: Writer.Writer) : buffer
 	const copy = buffer.create(writer.offset)
 	buffer.copy(copy,0,writer.buffer,0,writer.offset)
 	return copy
+end
+
+export function clean(writer: Writer.Writer) : ()
+	clearbuffer(writer)
+	table.clear(writer)
+	writer = nil :: any
 end

@@ -188,7 +188,7 @@ const function slotToken(slot : HeapSlot) : string
 		token = slotType :: string
 	end
 	const count = slot.Count
-	if count then token ..= `{count}` end
+	if count then token ..= `:{count}` end
 	return token
 
 end
@@ -237,7 +237,7 @@ end
 
 				const pointer = slot.Pointer
 				if pointer then
-					assert(type(value == "table"),`The field "{key}" expects a table (nested array or struct)`)
+					assert(type(value) == "table",`The field "{key}" expects a table (nested array or struct)`)
 					valuesOf[pointer + 1] = value
 				else
 					const typeName = slot.Type :: TypeHelper.BitstreamTypeNames
@@ -304,7 +304,7 @@ Resolver.MAPPED_RBX_TYPES = {
 	Region3 = "Region3CFrameF32",
 	RotationCurveKey = {Type = "RotationCurveKey",Option = "CFrameF32"} :: RotationCurveKey,
 	FloatCurveKey = {Type = "FloatCurveKey",Option = "F32"} :: FloatCurveKey,
-	NumberSequence = {Type = "NumberSequence",Option = "F32"} :: NumberSequence,
+	NumberSequence = {Type = "NumberSequence",Option = "Normal"} :: NumberSequence,
 }
 
 --[[
