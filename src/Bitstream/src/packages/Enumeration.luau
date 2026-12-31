@@ -207,6 +207,10 @@ function Enumeration.SchemaBuilder.NumberSequence<T>(spec : T | "",option : Numb
 	return { Type = makeRbx<<T>>(`NumberSequence{spec}`), Option = option or "Normal"}
 end
 
+const restricted_raw_types = {
+	"String","RotationCurveKey","FloatCurveKey",'NumberSequence'
+}
+
 @native function Enumeration.SchemaBuilder.Array<T>(array : UncompiledArray) : Array
 	const compiledArray = {
 		Type = "Array",
@@ -216,6 +220,11 @@ end
 		const typeName = array[i]
 		const valueType = type(typeName)
 		if(valueType == "string") then
+			for _,v in restricted_raw_types do
+				if (typeName :: string):find(v) then
+					error(`Invalid descriptor for "{typeName}": expected a table with the required fields. Check the type's schema definition.`)
+				end
+			end
 			compiledArray.Types[i] = typeName
 		elseif(valueType == "function") then
 			compiledArray.Types[i] = ((typeName :: unknown) :: () -> string)()
@@ -247,7 +256,12 @@ end
 			else
 				compiledStruct.Fields[field] = Enumeration.SchemaBuilder.Struct(desc)
 			end
-		else
+		elseif fieldTypeName == "string" then
+			for _,v in restricted_raw_types do
+				if (fieldType :: string):find(v) then
+					error(`Invalid descriptor for "{fieldType}": expected a table with the required fields. Check the type's schema definition.`)
+				end
+			end
 			compiledStruct.Fields[field] = fieldType :: any
 		end
 	end
